@@ -22,6 +22,8 @@ type Guard struct {
 	Name                 func(context.Context) string
 	// PurchaseYear reads the age of a computer that the person may see.
 	PurchaseYear func(ctx context.Context, device uuid.UUID) (*int, error)
+	// Repairs counts the recent breakdowns of a computer.
+	Repairs func(ctx context.Context, device uuid.UUID) (int, error)
 }
 
 // HTTP exposes the module.
@@ -144,7 +146,12 @@ func (h *HTTP) health(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	health, err := h.svc.Health(r.Context(), id, year)
+	repairs, err := h.guard.Repairs(r.Context(), id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	health, err := h.svc.Health(r.Context(), id, year, repairs)
 	if err != nil {
 		fail(w, r, err)
 		return

@@ -28,6 +28,8 @@ services:
       LABPULSE_TRUST_PROXY: "true"
       LABPULSE_PUBLIC_URL: https://${LABPULSE_HOST:-localhost}:${LABPULSE_HTTPS_PORT:-8443}
       LABPULSE_CA_URL: http://web:2080/ca.crt
+      # With a public certificate, use the https address instead.
+      LABPULSE_QR_URL: ${LABPULSE_QR_URL:-http://${LABPULSE_HOST:-localhost}:${LABPULSE_HTTP_PORT:-8480}}
     networks: [data, front]
     read_only: true
     cap_drop: [ALL]
@@ -45,7 +47,7 @@ services:
     depends_on: { server: { condition: service_healthy } }
     environment:
       LABPULSE_HOST: ${LABPULSE_HOST:-localhost}
-    ports: ["${LABPULSE_HTTPS_PORT:-8443}:443"]
+    ports: ["${LABPULSE_HTTPS_PORT:-8443}:443", "${LABPULSE_HTTP_PORT:-8480}:8480"]
     volumes: [caddy:/data]
     networks: [front]
 

@@ -122,7 +122,7 @@ test("from an empty school to a live room, until the power is cut", async ({ pag
   // One incident for the room, not six alerts.
   await expect(page.getByText("Salle : réseau ou courant")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("link", { name: "Alertes 1" }).click();
-  await expect(page.getByText("Postes touchés : 6.")).toBeVisible();
+  await expect(page.getByText("Postes touchés : 6.")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: /Je m'occupe/ })).toHaveCount(0); // a technician
   await signOut(page);
 

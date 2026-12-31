@@ -173,6 +173,29 @@ func (q *Queries) DeviceByCodeForUpdate(ctx context.Context, code *string) (uuid
 	return id, err
 }
 
+const deviceByQR = `-- name: DeviceByQR :one
+SELECT id, code, short_code, room_id FROM devices WHERE qr_code = $1 AND retired_at IS NULL
+`
+
+type DeviceByQRRow struct {
+	ID        uuid.UUID
+	Code      *string
+	ShortCode string
+	RoomID    *uuid.UUID
+}
+
+func (q *Queries) DeviceByQR(ctx context.Context, qrCode string) (DeviceByQRRow, error) {
+	row := q.db.QueryRow(ctx, deviceByQR, qrCode)
+	var i DeviceByQRRow
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.ShortCode,
+		&i.RoomID,
+	)
+	return i, err
+}
+
 const deviceBySecret = `-- name: DeviceBySecret :one
 SELECT device_id FROM agent_credentials WHERE secret_hash = $1 AND revoked_at IS NULL
 `
@@ -250,6 +273,17 @@ func (q *Queries) GetDeviceForUpdate(ctx context.Context, id uuid.UUID) (GetDevi
 	return i, err
 }
 
+const getQRCode = `-- name: GetQRCode :one
+SELECT qr_code FROM devices WHERE id = $1
+`
+
+func (q *Queries) GetQRCode(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getQRCode, id)
+	var qr_code string
+	err := row.Scan(&qr_code)
+	return qr_code, err
+}
+
 const getRoomForUpdate = `-- name: GetRoomForUpdate :one
 SELECT id, code, name, plan_columns, plan_rows FROM rooms WHERE id = $1 FOR UPDATE
 `
@@ -297,7 +331,7 @@ func (q *Queries) InsertCredential(ctx context.Context, arg InsertCredentialPara
 }
 
 const insertDevice = `-- name: InsertDevice :execrows
-INSERT INTO devices (id, code, short_code, room_id, os, enrolled_at) VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO devices (id, code, short_code, room_id, os, enrolled_at, qr_code) VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT DO NOTHING
 `
 
@@ -308,6 +342,7 @@ type InsertDeviceParams struct {
 	RoomID     *uuid.UUID
 	Os         string
 	EnrolledAt time.Time
+	QrCode     string
 }
 
 // No row when the code or the short code is already taken.
@@ -319,6 +354,7 @@ func (q *Queries) InsertDevice(ctx context.Context, arg InsertDeviceParams) (int
 		arg.RoomID,
 		arg.Os,
 		arg.EnrolledAt,
+		arg.QrCode,
 	)
 	if err != nil {
 		return 0, err
@@ -667,6 +703,35 @@ func (q *Queries) RoomIDByCode(ctx context.Context, code string) (uuid.UUID, err
 	return id, err
 }
 
+const roomQRCodes = `-- name: RoomQRCodes :many
+SELECT code, qr_code FROM devices WHERE room_id = $1 AND code IS NOT NULL ORDER BY length(code), code
+`
+
+type RoomQRCodesRow struct {
+	Code   *string
+	QrCode string
+}
+
+func (q *Queries) RoomQRCodes(ctx context.Context, roomID *uuid.UUID) ([]RoomQRCodesRow, error) {
+	rows, err := q.db.Query(ctx, roomQRCodes, roomID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RoomQRCodesRow
+	for rows.Next() {
+		var i RoomQRCodesRow
+		if err := rows.Scan(&i.Code, &i.QrCode); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const sayGoodbye = `-- name: SayGoodbye :exec
 UPDATE device_presence SET goodbye_at = $3, goodbye_reason = $4 WHERE device_id = $1 AND instance_id = $2
 `
@@ -730,6 +795,20 @@ type SetPurchaseYearParams struct {
 
 func (q *Queries) SetPurchaseYear(ctx context.Context, arg SetPurchaseYearParams) error {
 	_, err := q.db.Exec(ctx, setPurchaseYear, arg.ID, arg.PurchaseYear)
+	return err
+}
+
+const setQRCode = `-- name: SetQRCode :exec
+UPDATE devices SET qr_code = $2 WHERE id = $1
+`
+
+type SetQRCodeParams struct {
+	ID     uuid.UUID
+	QrCode string
+}
+
+func (q *Queries) SetQRCode(ctx context.Context, arg SetQRCodeParams) error {
+	_, err := q.db.Exec(ctx, setQRCode, arg.ID, arg.QrCode)
 	return err
 }
 

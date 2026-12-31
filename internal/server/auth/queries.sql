@@ -62,3 +62,7 @@ UPDATE users SET password_hash = $2, updated_at = $3 WHERE id = $1;
 
 -- name: DeleteOtherSessions :exec
 DELETE FROM sessions WHERE user_id = $1 AND id <> $2;
+
+-- name: ListAssignable :many
+SELECT id, display_name, role FROM users
+WHERE disabled_at IS NULL AND role IN ('admin', 'manager', 'technician') ORDER BY display_name, id;

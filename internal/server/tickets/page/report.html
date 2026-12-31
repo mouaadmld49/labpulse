@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="{{.T.Lang}}" dir="{{.T.Dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.T.Title}}</title>
+<link rel="stylesheet" href="/r/report.css">
+</head>
+<body>
+{{- if eq .View "unknown"}}
+<main class="done"><h1>{{.T.Unknown}}</h1><p>{{.T.UnknownText}}</p></main>
+{{- else if eq .View "sent"}}
+<main class="done">
+<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M14 25l7 7 14-16"/></svg>
+<h1>{{.T.Thanks}}</h1><p>{{.T.ThanksText}}</p>
+<p><a href="?lang={{.T.Lang}}">{{.T.Again}}</a></p>
+</main>
+{{- else}}
+<header><p>{{.T.Computer}} <b><bdi>{{.Label}}</bdi></b></p><a href="?lang={{.T.Other}}" lang="{{.T.Other}}">{{.T.OtherName}}</a></header>
+<main>
+<form method="post" action="?lang={{.T.Lang}}" enctype="multipart/form-data">
+{{- with .Error}}
+<p class="error" role="alert">{{index $.T.Errors .}}</p>
+{{- end}}
+<fieldset><legend><h1>{{.T.Question}}</h1></legend>
+<div class="kinds">
+{{- range .Kinds}}
+<label><input type="radio" name="kind" value="{{.}}" required{{if eq . $.Chosen}} checked{{end}}><span>
+{{- if eq . "screen"}}<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 8h38v26H5zM24 34v7M15 41h18"/></svg>
+{{- else if eq . "input"}}<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h40v20H4zM11 21h1M18 21h1M25 21h1M32 21h1M37 21h1M14 28h20"/></svg>
+{{- else if eq . "no_boot"}}<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v18M14 12a16 16 0 1 0 20 0"/></svg>
+{{- else}}<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 18a7 7 0 1 1 10 6c-2 1-3 3-3 6M24 38v.5"/><circle cx="24" cy="24" r="20"/></svg>
+{{- end}}{{index $.T.Kinds .}}</span></label>
+{{- end}}
+</div></fieldset>
+<details{{if or .Comment .Name}} open{{end}}><summary>{{.T.More}}</summary>
+<label for="photo">{{.T.Photo}}</label>
+<input id="photo" name="photo" type="file" accept="image/jpeg,image/png" aria-describedby="photo-hint">
+<p class="hint" id="photo-hint">{{.T.PhotoHint}}</p>
+<label for="comment">{{.T.Comment}}</label>
+<textarea id="comment" name="comment" rows="3" maxlength="1000" dir="auto">{{.Comment}}</textarea>
+<label for="name">{{.T.Name}}</label>
+<input id="name" name="name" maxlength="100" dir="auto" autocomplete="name" value="{{.Name}}" aria-describedby="name-hint">
+<p class="hint" id="name-hint">{{.T.NameHint}}</p>
+</details>
+<button data-sending="{{.T.Sending}}">{{.T.Send}}</button>
+</form>
+</main>
+<script src="/r/report.js"></script>
+{{- end}}
+</body>
+</html>

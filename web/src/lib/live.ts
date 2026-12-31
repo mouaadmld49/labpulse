@@ -43,6 +43,11 @@ export function useLive(): Date | null {
       void client.invalidateQueries({ queryKey: ["alerts"] });
       void client.invalidateQueries({ queryKey: ["health"] });
     };
+    const readTickets = () => {
+      void client.invalidateQueries({ queryKey: ["tickets"] });
+      // Repeated breakdowns count in the score.
+      void client.invalidateQueries({ queryKey: ["health"] });
+    };
     const connect = () => {
       clearTimeout(again);
       again = undefined;
@@ -52,8 +57,13 @@ export function useLive(): Date | null {
         news();
         readAgain();
         readAlerts();
+        readTickets();
       });
       source.addEventListener("ping", news);
+      source.addEventListener("tickets", () => {
+        news();
+        readTickets();
+      });
       source.addEventListener("alerts", () => {
         news();
         readAlerts();

@@ -4,9 +4,12 @@ import { AlertsPage } from "../features/alerts/AlertsPage";
 import { RoomSettingsPage } from "../features/alerts/RoomSettingsPage";
 import { DevicePage } from "../features/devices/DevicePage";
 import { UnplacedPage } from "../features/devices/UnplacedPage";
+import { LabelsPage } from "../features/rooms/LabelsPage";
 import { PlanEditorPage } from "../features/rooms/PlanEditor";
 import { RoomPage } from "../features/rooms/RoomPage";
 import { RoomsPage } from "../features/rooms/RoomsPage";
+import { TicketPage } from "../features/tickets/TicketPage";
+import { TicketsPage } from "../features/tickets/TicketsPage";
 import { UsersPage } from "../features/users/UsersPage";
 import { useI18n } from "../i18n";
 import { Gate } from "./Gate";
@@ -40,6 +43,22 @@ const settings = createRoute({
     return <RoomSettingsPage code={settings.useParams().code} />;
   },
 });
+const labels = createRoute({
+  getParentRoute,
+  path: "/salles/$code/etiquettes",
+  component: function Labels() {
+    return <LabelsPage code={labels.useParams().code} />;
+  },
+});
+const tickets = createRoute({ getParentRoute, path: "/tickets", component: TicketsPage });
+const ticket = createRoute({
+  getParentRoute,
+  path: "/tickets/$id",
+  component: function Ticket() {
+    const { id } = ticket.useParams();
+    return <TicketPage key={id} id={id} />;
+  },
+});
 const alerts = createRoute({ getParentRoute, path: "/alertes", component: AlertsPage });
 const device = createRoute({
   getParentRoute,
@@ -53,7 +72,19 @@ const unplaced = createRoute({ getParentRoute, path: "/a-placer", component: Unp
 const users = createRoute({ getParentRoute, path: "/comptes", component: UsersPage });
 
 export const router = createRouter({
-  routeTree: root.addChildren([rooms, room, editor, settings, alerts, device, unplaced, users]),
+  routeTree: root.addChildren([
+    rooms,
+    room,
+    editor,
+    settings,
+    labels,
+    alerts,
+    tickets,
+    ticket,
+    device,
+    unplaced,
+    users,
+  ]),
 });
 
 declare module "@tanstack/react-router" {

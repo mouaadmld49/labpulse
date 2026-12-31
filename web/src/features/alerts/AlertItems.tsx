@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, ErrorMessage } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { api, unwrap, type Alert, type Incident } from "../../lib/api";
@@ -8,6 +8,7 @@ import { useFormat } from "../../lib/format";
 import { useUser } from "../auth/session";
 import { roomsQuery } from "../rooms/queries";
 import { StateIcon } from "../rooms/state";
+import { NewTicketDialog } from "../tickets/NewTicketDialog";
 
 /** What happened, in one sentence. */
 export function useAlertText() {
@@ -134,6 +135,7 @@ export function AlertItem({
   const user = useUser();
   const client = useQueryClient();
   const text = useAlertText();
+  const [creating, setCreating] = useState(false);
   const accept = useMutation({
     mutationFn: () =>
       unwrap(
@@ -174,6 +176,20 @@ export function AlertItem({
       {parts("removed")}
       {parts("added")}
       {!alert.resolvedAt && <p>{t(`advice.${alert.rule}`)}</p>}
+      {!alert.resolvedAt && user.role !== "direction" && (
+        <Button variant="quiet" className="-ms-4" onClick={() => setCreating(true)}>
+          {t("tickets.create")}
+        </Button>
+      )}
+      {creating && (
+        <NewTicketDialog
+          deviceId={alert.deviceId}
+          name={alert.label}
+          rule={alert.rule}
+          comment={text(alert)}
+          onClose={() => setCreating(false)}
+        />
+      )}
       {!alert.resolvedAt && alert.rule === "hardware_changed" && user.role === "admin" && (
         <Button
           variant="secondary"

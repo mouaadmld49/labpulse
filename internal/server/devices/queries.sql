@@ -83,7 +83,7 @@ WHERE token_hash = $1 AND uses < max_uses AND expires_at > sqlc.arg(now);
 
 -- name: InsertDevice :execrows
 -- No row when the code or the short code is already taken.
-INSERT INTO devices (id, code, short_code, room_id, os, enrolled_at) VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO devices (id, code, short_code, room_id, os, enrolled_at, qr_code) VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT DO NOTHING;
 
 -- name: CodeTaken :one
@@ -162,3 +162,15 @@ CROSS JOIN LATERAL (
     WHERE l.device_id = b.device_id ORDER BY l.last_received_at DESC LIMIT 1
 ) i
 WHERE i.components <> b.components;
+
+-- name: DeviceByQR :one
+SELECT id, code, short_code, room_id FROM devices WHERE qr_code = $1 AND retired_at IS NULL;
+
+-- name: RoomQRCodes :many
+SELECT code, qr_code FROM devices WHERE room_id = $1 AND code IS NOT NULL ORDER BY length(code), code;
+
+-- name: GetQRCode :one
+SELECT qr_code FROM devices WHERE id = $1;
+
+-- name: SetQRCode :exec
+UPDATE devices SET qr_code = $2 WHERE id = $1;

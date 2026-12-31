@@ -22,6 +22,8 @@ type Config struct {
 	// CAURL is where Caddy gives its own certificate authority. Empty when the
 	// certificate comes from a public authority.
 	CAURL string
+	// QRURL is the address printed in the QR codes.
+	QRURL string
 }
 
 // LoadConfig reads and checks the configuration.
@@ -32,6 +34,7 @@ func LoadConfig() (Config, error) {
 		TrustProxy:  strings.EqualFold(os.Getenv("LABPULSE_TRUST_PROXY"), "true"),
 		PublicURL:   os.Getenv("LABPULSE_PUBLIC_URL"),
 		CAURL:       os.Getenv("LABPULSE_CA_URL"),
+		QRURL:       strings.TrimRight(os.Getenv("LABPULSE_QR_URL"), "/"),
 	}
 	if c.ListenAddr == "" {
 		c.ListenAddr = "127.0.0.1:8080"

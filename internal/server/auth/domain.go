@@ -44,13 +44,17 @@ const (
 	PermManageRooms Permission = "rooms.manage"
 	// PermHandleAlerts allows telling that an alert is being dealt with.
 	PermHandleAlerts Permission = "alerts.handle"
+	// PermWorkTickets allows acting on tickets, and not only reading them.
+	PermWorkTickets Permission = "tickets.work"
+	// PermOrganiseTickets allows giving tickets to others and changing priorities.
+	PermOrganiseTickets Permission = "tickets.organise"
 )
 
 // rolePermissions is the only place where rights are granted.
 var rolePermissions = map[Role]map[Permission]bool{
-	RoleAdmin:      {PermManageUsers: true, PermView: true, PermMaintain: true, PermManageRooms: true, PermHandleAlerts: true},
-	RoleManager:    {PermView: true, PermMaintain: true, PermHandleAlerts: true},
-	RoleTechnician: {PermView: true, PermMaintain: true},
+	RoleAdmin:      {PermManageUsers: true, PermView: true, PermMaintain: true, PermManageRooms: true, PermHandleAlerts: true, PermWorkTickets: true, PermOrganiseTickets: true},
+	RoleManager:    {PermView: true, PermMaintain: true, PermHandleAlerts: true, PermWorkTickets: true, PermOrganiseTickets: true},
+	RoleTechnician: {PermView: true, PermMaintain: true, PermWorkTickets: true},
 	RoleDirection:  {PermView: true},
 }
 

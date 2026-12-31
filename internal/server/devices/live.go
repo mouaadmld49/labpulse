@@ -22,7 +22,12 @@ type Update struct {
 	Structure bool
 	// Alerts is true when an alert or an incident was opened, closed or seen.
 	Alerts bool
+	// Tickets is true when a ticket changed.
+	Tickets bool
 }
+
+// AnnounceTickets tells the browsers to read the tickets again.
+func (s *Service) AnnounceTickets() { s.live.publish(Update{Tickets: true}) }
 
 // AnnounceAlerts tells the browsers to read the alerts again.
 func (s *Service) AnnounceAlerts() { s.live.publish(Update{Alerts: true}) }

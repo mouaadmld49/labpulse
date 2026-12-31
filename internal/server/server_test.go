@@ -201,7 +201,7 @@ func TestEveryRouteIsDocumentedAndProtected(t *testing.T) {
 		}
 		delete(documented, key)
 		if !public[key] {
-			visitor.do(method, strings.ReplaceAll(path, "{id}", "018f0000-0000-7000-8000-000000000000"), nil, 401)
+			visitor.do(method, strings.NewReplacer("{id}", "018f0000-0000-7000-8000-000000000000", "{photo}", "018f0000-0000-7000-8000-000000000000").Replace(path), nil, 401)
 		}
 		return nil
 	})

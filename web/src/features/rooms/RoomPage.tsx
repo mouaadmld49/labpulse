@@ -161,6 +161,9 @@ export function RoomPage({ code }: { code: string }) {
             <Link to="/salles/$code/reglages" params={{ code }} className={secondaryLink}>
               {t("settings.open")}
             </Link>
+            <Link to="/salles/$code/etiquettes" params={{ code }} className={secondaryLink}>
+              {t("qr.open")}
+            </Link>
             <Link to="/salles/$code/modifier" params={{ code }} className={secondaryLink}>
               {t("room.edit")}
             </Link>
