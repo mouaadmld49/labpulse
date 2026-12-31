@@ -16,9 +16,10 @@ VERSION=$(cat VERSION)
 
 echo "2/5 Docker…"
 if ! docker compose version >/dev/null 2>&1; then
+	# In a subshell: this file also defines VERSION.
 	# shellcheck source=/dev/null
-	. /etc/os-release
-	[ "$ID $VERSION_ID" = "ubuntu $(cat UBUNTU)" ] || fail "cette clé est faite pour Ubuntu $(cat UBUNTU), pas pour $PRETTY_NAME"
+	SYSTEM=$(. /etc/os-release && echo "$ID $VERSION_ID")
+	[ "$SYSTEM" = "ubuntu $(cat UBUNTU)" ] || fail "cette clé est faite pour Ubuntu $(cat UBUNTU), pas pour $SYSTEM"
 	# The packages of the kit, and nothing else.
 	REPO=$(mktemp -d)
 	cp -R packages "$REPO/"
