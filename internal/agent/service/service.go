@@ -23,7 +23,7 @@ type Main func(ctx context.Context, power <-chan agent.PowerEvent, reason func()
 func InstalledVersion() string {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, programPath(), "version").Output() //nolint:gosec // our own program.
+	out, err := exec.CommandContext(ctx, ProgramPath(), "version").Output() //nolint:gosec // our own program.
 	if err != nil {
 		return ""
 	}

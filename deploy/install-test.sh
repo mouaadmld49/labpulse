@@ -5,6 +5,7 @@
 set -eu
 [ "${LABPULSE_THROWAWAY_MACHINE:-}" = yes ] || { echo "Only for a throw-away machine." >&2; exit 1; }
 KIT=$1
+NEXT=$2 # signed agents of the next version
 set -x # a check that fails says nothing by itself
 step() { echo; echo "== $*"; }
 
@@ -91,6 +92,20 @@ sleep 15 # one heartbeat
 systemctl is-active labpulse-agent
 [ "$(sql 'SELECT agent_version FROM device_presence')" = "$(cat "$KIT/VERSION")" ]
 /usr/lib/labpulse-agent/labpulse-agent install -quiet # again: nothing to do
+
+step "The agent updates itself, and keeps its version"
+cp -R "$NEXT/." /opt/labpulse/updates/
+WANTED=$(cat "$NEXT/VERSION")
+for _ in $(seq 60); do # up to 1 minute for the server, 2 for the agent
+	[ "$(sql 'SELECT agent_version FROM device_presence' </dev/null)" = "$WANTED" ] && break
+	sleep 5
+done
+journalctl -u labpulse-agent --no-pager | tail -20
+[ "$(sql 'SELECT agent_version FROM device_presence' </dev/null)" = "$WANTED" ]
+[ "$(/usr/local/bin/labpulse-agent version)" = "$WANTED" ]
+if ls /usr/local/bin/labpulse-agent.old; then echo "not confirmed"; exit 1; fi
+/usr/lib/labpulse-agent/labpulse-agent install -quiet # an older package changes nothing
+[ "$(/usr/local/bin/labpulse-agent version)" = "$WANTED" ]
 dpkg -r labpulse-agent
 if systemctl is-active labpulse-agent; then echo "the agent is still there"; exit 1; fi
 

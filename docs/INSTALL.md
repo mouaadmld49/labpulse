@@ -156,7 +156,21 @@ sudo /usr/lib/labpulse-agent/labpulse-agent install -server https://192.168.1.10
 
 **Le serveur :** apporte une nouvelle clé USB et relance `sudo sh install.sh`. Une sauvegarde est faite avant, les données restent.
 
-**Les agents :** remplace `labpulse-agent.exe` dans la stratégie de groupe. Chaque PC installe la nouvelle version à son prochain démarrage. Un programme plus ancien n'est jamais remis.
+**Les agents :** ils se mettent à jour seuls, en quelques minutes, après la mise à jour du serveur. Chaque agent vérifie la signature du programme. Si la nouvelle version ne joint pas le serveur en cinq démarrages, l'ancienne revient.
+
+Cela demande une clé de signature, à créer **une seule fois, avant la première installation**, sur ton ordinateur :
+
+```bash
+make signing-key
+```
+
+- La partie publique est enregistrée dans le projet : ajoute-la à Git.
+- La partie privée reste dans `~/.labpulse/signing.key`. Copie-la sur une clé USB rangée en lieu sûr. Ne la mets ni sur un serveur, ni dans Git.
+- Clé perdue : les agents installés ne pourront plus se mettre à jour seuls. Clé volée : quelqu'un qui contrôle aussi un serveur pourrait installer un faux agent.
+
+Pour une nouvelle version, change le numéro dans `VERSION` avant `make package`.
+
+Sans clé de signature, remplace `labpulse-agent.exe` dans la stratégie de groupe. Un programme plus ancien n'est jamais remis.
 
 ## Téléphone perdu (second facteur)
 

@@ -68,6 +68,7 @@ fi
 chmod 600 "$DEST/.env" "$DEST/recovery-code"
 cp compose.yaml server.yaml "$DEST/"
 cp -R agents/. "$DEST/agents/"
+cp -R updates/. "$DEST/updates/"
 install -m 755 labpulse "$DEST/labpulse"
 ln -sf "$DEST/labpulse" /usr/local/bin/labpulse
 cp labpulse-backup.service labpulse-backup.timer /etc/systemd/system/

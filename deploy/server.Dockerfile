@@ -15,6 +15,12 @@ RUN GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X labpulse/inter
 FROM scratch AS agents
 COPY --from=build /agents /
 
+# Signs the agents: used by sign-agents.sh, never on a server.
+FROM build AS build-tools
+RUN go build -trimpath -ldflags="-s -w" -o /tools/ ./cmd/release
+FROM scratch AS tools
+COPY --from=build-tools /tools /
+
 FROM scratch AS simulator
 COPY --from=build /out/simulator /simulator
 ENTRYPOINT ["/simulator"]

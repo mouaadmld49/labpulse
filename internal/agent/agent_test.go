@@ -70,6 +70,7 @@ type fakeServer struct {
 	status   int // 0: normal
 	now      time.Time
 	messages []string
+	updates  map[string]string
 	minutes  []protocol.Minute
 }
 
@@ -86,7 +87,7 @@ func newFakeServer(t *testing.T) (*fakeServer, *transport.Client) {
 		f.messages = append(f.messages, r.URL.Path)
 		switch r.URL.Path {
 		case protocol.PathHeartbeat:
-			_ = json.NewEncoder(w).Encode(protocol.HeartbeatResponse{ServerTime: f.now, Config: protocol.DefaultConfig()})
+			_ = json.NewEncoder(w).Encode(protocol.HeartbeatResponse{ServerTime: f.now, Config: protocol.DefaultConfig(), Updates: f.updates})
 		case protocol.PathMetrics:
 			var in protocol.MetricsRequest
 			_ = json.NewDecoder(r.Body).Decode(&in)

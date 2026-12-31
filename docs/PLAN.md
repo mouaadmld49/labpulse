@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 7 en cours** : la mise à jour signée de l'agent reste à finir. Essais sur un vrai PC à faire.
+État : **phase 7 terminée côté développement, en attente d'accord avant la phase 8**. Essais sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -70,6 +70,7 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 
 ### Installation
 - **D38. Sauvegarde.** Chaque jour à 12 h 30, car un serveur est souvent éteint la nuit. Chiffrée, avec un code de récupération sur papier. Elle contient l'autorité de certification : les agents restent valables après une panne.
+- **D41. Clé de signature.** Créée une fois par le développeur avec `make signing-key`. Tant qu'elle n'existe pas, les agents refusent toute mise à jour.
 - **D39. Retour à une version ancienne.** L'installation silencieuse ne remet jamais un agent plus ancien que celui du poste.
 - **D40. Certificat public.** Fourni par l'école et renouvelé à la main. LabPulse prévient trois semaines avant la fin.
 
@@ -163,12 +164,12 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 ### Phase 7. Installation et sécurité
 - [x] Paquet complet sur clé USB, images Docker comprises
 - [x] Installateur Windows silencieux (GPO) et paquet Linux
-- [ ] Mise à jour signée de l'agent (D11). Fait : format signé, outil de signature, envoi par le serveur. Reste : remplacement du programme sur le poste, retour en arrière
+- [x] Mise à jour signée de l'agent (D11), avec retour à l'ancienne version si la nouvelle ne joint pas le serveur
 - [x] Sauvegarde automatique vers un autre support et restauration testée
 - [x] Certificat : cas avec domaine et cas sans domaine
 - [x] `SECURITY.md` complet, avec le cas « serveur compromis »
 - [x] `INSTALL.md`
-- [ ] **Fin :** installation sur une machine vierge sans Internet
+- [x] **Fin :** installation sur une machine vierge sans Internet (dans la CI, Ubuntu 24.04)
 - [ ] **[Toi]** une salle installée en moins d'une demi-journée
 
 ### Phase 8. Essai réel

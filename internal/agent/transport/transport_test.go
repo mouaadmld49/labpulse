@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -133,5 +134,31 @@ func TestNewClientRefusesOtherAddresses(t *testing.T) {
 		if _, err := NewClient(bad, "", nil); err == nil {
 			t.Errorf("%q must be refused", bad)
 		}
+	}
+}
+
+func TestDownloadStopsAtTheAnnouncedSize(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.Header.Get("Authorization") != "Bearer secret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte("0123456789"))
+	}))
+	defer srv.Close()
+	c, err := NewClient(srv.URL, "secret", pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := c.Download(t.Context(), "/program", &out, 10); err != nil || out.String() != "0123456789" {
+		t.Errorf("got %q, %v", out.String(), err)
+	}
+	if err := c.Download(t.Context(), "/program", io.Discard, 9); err == nil {
+		t.Error("a larger file must be an error")
+	}
+	c.secret = "other"
+	if err := c.Download(t.Context(), "/program", io.Discard, 10); !Unauthorized(err) {
+		t.Errorf("got %v", err)
 	}
 }

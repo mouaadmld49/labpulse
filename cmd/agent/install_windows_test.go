@@ -1,16 +1,20 @@
 package main
 
 import (
+	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,6 +30,9 @@ func TestServiceLifecycle(t *testing.T) {
 	}
 	received := make(chan string, 1000)
 	var ca []byte
+	var signed, offered atomic.Value
+	offered.Store("")
+	newer := filepath.Join(t.TempDir(), "newer.exe")
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case protocol.PathCA:
@@ -34,10 +41,19 @@ func TestServiceLifecycle(t *testing.T) {
 		case protocol.PathEnroll:
 			_ = json.NewEncoder(w).Encode(protocol.EnrollResponse{Secret: "s", ShortCode: "ABCDE", CodeAccepted: true})
 			return
+		case protocol.PathUpdate + "/manifest":
+			_ = json.NewEncoder(w).Encode(signed.Load().(protocol.SignedManifest))
+			return
+		case protocol.PathUpdate + "/program":
+			http.ServeFile(w, r, newer)
+			return
 		case protocol.PathHeartbeat:
+			var h protocol.HeartbeatRequest
+			_ = json.NewDecoder(r.Body).Decode(&h)
+			received <- "version " + h.AgentVersion
 			c := protocol.DefaultConfig()
 			c.HeartbeatSeconds = 5
-			_ = json.NewEncoder(w).Encode(protocol.HeartbeatResponse{ServerTime: time.Now(), Config: c})
+			_ = json.NewEncoder(w).Encode(protocol.HeartbeatResponse{ServerTime: time.Now(), Config: c, Updates: map[string]string{"windows": offered.Load().(string)}})
 		case protocol.PathMetrics:
 			_ = json.NewEncoder(w).Encode(protocol.MetricsResponse{})
 		case protocol.PathGoodbye:
@@ -57,7 +73,7 @@ func TestServiceLifecycle(t *testing.T) {
 
 	wait := func(want string) {
 		t.Helper()
-		limit := time.After(40 * time.Second)
+		limit := time.After(150 * time.Second) // an update waits up to 2 minutes
 		for {
 			select {
 			case got := <-received:
@@ -80,7 +96,20 @@ func TestServiceLifecycle(t *testing.T) {
 	}
 
 	exe := filepath.Join(t.TempDir(), "labpulse-agent.exe")
-	command("go", "build", "-o", exe, ".")
+	// The programs trust a key made for this test only.
+	public, private, _ := ed25519.GenerateKey(nil)
+	dir := t.TempDir()
+	keyFile, overlay := filepath.Join(dir, "public.key"), filepath.Join(dir, "overlay.json")
+	embedded, _ := filepath.Abs("../../internal/agent/update/public.key")
+	replace, _ := json.Marshal(map[string]map[string]string{"Replace": {embedded: keyFile}})
+	if err := errors.Join(os.WriteFile(keyFile, []byte(base64.StdEncoding.EncodeToString(public)), 0o600), os.WriteFile(overlay, replace, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	build := func(to, version string) {
+		t.Helper()
+		command("go", "build", "-overlay", overlay, "-ldflags", "-X labpulse/internal/agent.Version="+version, "-o", to, ".")
+	}
+	build(exe, "0.7.0")
 	defer func() { _ = exec.Command(exe, "uninstall").Run() }()
 	for range 2 { // installing again must work too
 		out := command(exe, "install", "-server", srv.URL, "-key", key.String(), "-code", "S1-PC07")
@@ -103,6 +132,24 @@ func TestServiceLifecycle(t *testing.T) {
 		<-received
 	}
 	wait(protocol.PathHeartbeat) // started again by Windows
+
+	// The server offers a signed version: the service replaces itself.
+	build(newer, "0.7.1")
+	program, err := os.ReadFile(newer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	programSum := sha256.Sum256(program)
+	m, err := protocol.SignManifest(protocol.Manifest{Version: "0.7.1", System: "windows", SHA256: hex.EncodeToString(programSum[:]), Bytes: int64(len(program))}, private)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed.Store(m)
+	offered.Store("0.7.1")
+	wait("version 0.7.1")
+	if out := command(service.ProgramPath(), "version"); strings.TrimSpace(out) != "0.7.1" {
+		t.Errorf("installed program: %s", out)
+	}
 
 	command("sc", "stop", service.Name)
 	wait(protocol.PathGoodbye + " " + protocol.GoodbyeStop)

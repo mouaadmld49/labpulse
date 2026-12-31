@@ -20,7 +20,7 @@ import (
 
 const usage = `Usage:
   release keygen -key FILE -public FILE                      create the two halves of a signing key
-  release sign -key FILE -system S -version V -in FILE -out DIR   sign an agent`
+  release sign -key FILE -system S -version V -in FILE -out DIR -public FILE   sign an agent`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -47,7 +47,7 @@ func run(args []string) error {
 	case "keygen":
 		return keygen(*key, *public)
 	case "sign":
-		return sign(*key, *system, *version, *in, *out)
+		return sign(*key, *public, *system, *version, *in, *out)
 	default:
 		return errors.New("unknown command\n" + usage)
 	}
@@ -58,6 +58,10 @@ func run(args []string) error {
 func keygen(privatePath, publicPath string) error {
 	if privatePath == "" || publicPath == "" {
 		return errors.New("missing option\n" + usage)
+	}
+	old, err := os.ReadFile(publicPath) //nolint:gosec // chosen by the developer.
+	if err == nil && strings.TrimSpace(string(old)) != "" {
+		return errors.New("a signing key already exists for these agents")
 	}
 	public, private, err := ed25519.GenerateKey(nil)
 	if err != nil {
@@ -78,7 +82,7 @@ func keygen(privatePath, publicPath string) error {
 	return os.WriteFile(publicPath, []byte(text), 0o644) //nolint:gosec // public by nature.
 }
 
-func sign(keyPath, system, version, in, out string) error {
+func sign(keyPath, publicPath, system, version, in, out string) error {
 	if _, ok := protocol.ParseVersion(version); !ok {
 		return errors.New("the version must look like 1.2.3")
 	}
@@ -93,6 +97,15 @@ func sign(keyPath, system, version, in, out string) error {
 	if err != nil || len(seed) != ed25519.SeedSize {
 		return errors.New("unreadable private key")
 	}
+	private := ed25519.NewKeyFromSeed(seed)
+	// Otherwise every agent would refuse the result.
+	trusted, err := os.ReadFile(publicPath) //nolint:gosec // chosen by the developer.
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(string(trusted)) != base64.StdEncoding.EncodeToString(private.Public().(ed25519.PublicKey)) {
+		return errors.New("the agents are built with the public half of another key")
+	}
 	program, err := os.ReadFile(in) //nolint:gosec // chosen by the developer.
 	if err != nil {
 		return err
@@ -103,7 +116,7 @@ func sign(keyPath, system, version, in, out string) error {
 	sum := sha256.Sum256(program)
 	signed, err := protocol.SignManifest(protocol.Manifest{
 		Version: version, System: system, SHA256: hex.EncodeToString(sum[:]), Bytes: int64(len(program)),
-	}, ed25519.NewKeyFromSeed(seed))
+	}, private)
 	if err != nil {
 		return err
 	}

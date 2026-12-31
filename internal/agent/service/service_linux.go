@@ -27,7 +27,7 @@ const (
 )
 
 // Root is needed for smartctl and for the hardware serial numbers. Everything
-// else is taken away.
+// else is taken away. /usr/local/bin is writable for the signed updates.
 const unit = `[Unit]
 Description=LabPulse agent
 Wants=network-online.target
@@ -44,6 +44,7 @@ MemoryMax=80M
 CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN CAP_DAC_READ_SEARCH
 NoNewPrivileges=yes
 ProtectSystem=strict
+ReadWritePaths=/usr/local/bin
 ProtectHome=read-only
 ProtectKernelModules=yes
 ProtectControlGroups=yes
@@ -66,7 +67,8 @@ esac
 exit 0
 `
 
-func programPath() string { return program }
+// ProgramPath is where the installed program is.
+func ProgramPath() string { return program }
 
 // Prepare creates the protected state folder.
 func Prepare() error {

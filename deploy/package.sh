@@ -44,6 +44,13 @@ Description: LabPulse agent, watches the hardware of this computer
 EOF
 dpkg-deb --root-owner-group --build "$DEB" "$OUT/agents/linux/labpulse-agent_${VERSION}_amd64.deb" >/dev/null
 
+mkdir "$OUT/updates"
+if [ -f "${LABPULSE_SIGNING_KEY:-$HOME/.labpulse/signing.key}" ]; then
+	sh deploy/sign-agents.sh "$OUT/updates"
+else
+	echo "Attention : aucune clé de signature. Les agents ne se mettront pas à jour seuls (make signing-key)." >&2
+fi
+
 cp deploy/windows/installer-gpo.cmd "$OUT/agents/windows/"
 cp deploy/compose.yaml deploy/server/* docs/INSTALL.md VERSION "$OUT/"
 echo "$UBUNTU" >"$OUT/UBUNTU"

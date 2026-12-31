@@ -55,7 +55,7 @@ Quelqu'un contrôle le serveur. Que peut-il faire ?
 | Changer les six réglages des agents, dans des limites fixées par l'agent | Faire envoyer à l'agent des fichiers, des noms ou des programmes : il ne sait pas les lire |
 | Lire les sauvegardes et le code de récupération présents sur ce serveur | Modifier la sauvegarde d'un disque débranché |
 
-**Programmes de l'agent.** La vérification prévue repose sur une signature Ed25519. La clé qui signe reste chez le développeur. Le serveur ne peut que transmettre un fichier déjà signé.
+**Programmes de l'agent.** Chaque agent vérifie une signature Ed25519 avant de remplacer son programme. La clé qui signe reste chez le développeur : le serveur ne peut que transmettre un fichier déjà signé. L'agent refuse une version égale ou plus ancienne, même bien signée. Sans clé publique dans le programme, il refuse tout. Le vol de cette clé est donc le risque le plus grave : elle ne doit jamais être sur un serveur.
 
 **Que faire :** débrancher le serveur du réseau, garder son disque, installer une machine neuve, remettre une sauvegarde d'avant l'attaque, changer tous les mots de passe et les seconds facteurs, puis réinstaller les agents avec de nouvelles clés.
 

@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"labpulse/internal/agent/collector"
 	"labpulse/internal/agent/service"
 	"labpulse/internal/agent/transport"
+	"labpulse/internal/agent/update"
 	"labpulse/internal/protocol"
 )
 
@@ -202,7 +204,22 @@ func work() error {
 	}
 	log := service.Logger()
 	log.Info("agent started", "version", agent.Version, "waiting_minutes", queue.Len())
-	return service.Run(agent.New(client, collector.NewSystem(), queue, time.Now, log).Run)
+	a := agent.New(client, collector.NewSystem(), queue, time.Now, log)
+	updater := update.Updater{
+		Source: client, Key: update.Key(), Current: agent.Version, System: runtime.GOOS,
+		Program: service.ProgramPath(), State: filepath.Join(service.StateDir, "update.json"),
+	}
+	back, err := updater.Started()
+	if err != nil {
+		log.Error("cannot follow the last update", "error", err)
+	}
+	if back {
+		log.Error("this version never reached the server: the former one is back", "version", agent.Version)
+		// The service ends at once; the system starts it again.
+		return service.Run(func(context.Context, <-chan agent.PowerEvent, func() string) {})
+	}
+	a.UpdateWith(updater, runtime.GOOS)
+	return service.Run(a.Run)
 }
 
 func explain(err error) error {
