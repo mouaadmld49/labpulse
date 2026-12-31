@@ -196,7 +196,7 @@ func (s *Service) evaluateOne(ctx context.Context, current situation, c devices.
 	}
 
 	// 7.3, on disks: one alert per computer, for the fullest volume.
-	if full, ok := fullest(volumes); ok {
+	if full, ok := ingest.Fullest(volumes); ok {
 		set := current.setting(c.Room, DiskFull)
 		d := keep
 		if v := full.Percent; !isOpen(DiskFull) && v >= *set.OpenAt {
@@ -437,20 +437,6 @@ func value(samples []sample) Details {
 		return Details{}
 	}
 	return Details{Value: number(round(samples[len(samples)-1].value))}
-}
-
-// fullest returns the fullest volume, using the latest value of each.
-func fullest(days []ingest.VolumeDay) (best ingest.VolumeDay, ok bool) {
-	latest := map[string]ingest.VolumeDay{}
-	for _, d := range days { // in order of time
-		latest[d.Volume] = d
-	}
-	for _, d := range latest {
-		if !ok || d.Percent > best.Percent || d.Percent == best.Percent && d.Volume < best.Volume {
-			best, ok = d, true
-		}
-	}
-	return best, ok
 }
 
 func round(v float64) float64 { return math.Round(v*10) / 10 }

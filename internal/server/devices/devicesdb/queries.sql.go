@@ -461,6 +461,35 @@ func (q *Queries) LastContact(ctx context.Context) (time.Time, error) {
 	return column_1, err
 }
 
+const latestInventories = `-- name: LatestInventories :many
+SELECT DISTINCT ON (device_id) device_id, components FROM hardware_inventories ORDER BY device_id, last_received_at DESC
+`
+
+type LatestInventoriesRow struct {
+	DeviceID   uuid.UUID
+	Components []byte
+}
+
+func (q *Queries) LatestInventories(ctx context.Context) ([]LatestInventoriesRow, error) {
+	rows, err := q.db.Query(ctx, latestInventories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LatestInventoriesRow
+	for rows.Next() {
+		var i LatestInventoriesRow
+		if err := rows.Scan(&i.DeviceID, &i.Components); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const latestInventory = `-- name: LatestInventory :one
 SELECT components, last_received_at FROM hardware_inventories WHERE device_id = $1 ORDER BY last_received_at DESC LIMIT 1
 `

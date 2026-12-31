@@ -516,6 +516,35 @@ func (q *Queries) OpenTicketOf(ctx context.Context, arg OpenTicketOfParams) (Tic
 	return i, err
 }
 
+const repairsByDevice = `-- name: RepairsByDevice :many
+SELECT device_id, count(*) AS repairs FROM tickets WHERE outcome = 'fixed' AND closed_at > $1::timestamptz GROUP BY device_id
+`
+
+type RepairsByDeviceRow struct {
+	DeviceID uuid.UUID
+	Repairs  int64
+}
+
+func (q *Queries) RepairsByDevice(ctx context.Context, since time.Time) ([]RepairsByDeviceRow, error) {
+	rows, err := q.db.Query(ctx, repairsByDevice, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RepairsByDeviceRow
+	for rows.Next() {
+		var i RepairsByDeviceRow
+		if err := rows.Scan(&i.DeviceID, &i.Repairs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setAssignee = `-- name: SetAssignee :exec
 UPDATE tickets SET assignee_id = $2 WHERE id = $1
 `
@@ -570,4 +599,51 @@ func (q *Queries) SetStatus(ctx context.Context, arg SetStatusParams) error {
 		arg.Outcome,
 	)
 	return err
+}
+
+const ticketsDuring = `-- name: TicketsDuring :many
+SELECT id, number, device_id, label, room_id, kind, source, status, impact, urgency, priority, assignee_id, created_at, closed_at, outcome FROM tickets WHERE created_at < $1::timestamptz AND (closed_at IS NULL OR closed_at >= $2::timestamptz)
+ORDER BY created_at, id
+`
+
+type TicketsDuringParams struct {
+	Until time.Time
+	Since time.Time
+}
+
+// Tickets that were open at some moment of a period.
+func (q *Queries) TicketsDuring(ctx context.Context, arg TicketsDuringParams) ([]Ticket, error) {
+	rows, err := q.db.Query(ctx, ticketsDuring, arg.Until, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Ticket
+	for rows.Next() {
+		var i Ticket
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.DeviceID,
+			&i.Label,
+			&i.RoomID,
+			&i.Kind,
+			&i.Source,
+			&i.Status,
+			&i.Impact,
+			&i.Urgency,
+			&i.Priority,
+			&i.AssigneeID,
+			&i.CreatedAt,
+			&i.ClosedAt,
+			&i.Outcome,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

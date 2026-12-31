@@ -26,6 +26,14 @@ func TestPriority(t *testing.T) {
 	}
 }
 
+func TestRaised(t *testing.T) {
+	for p, want := range map[int]int{1: 1, 2: 1, 3: 2, 4: 3} {
+		if raised(p) != want {
+			t.Errorf("P%d becomes P%d", p, raised(p))
+		}
+	}
+}
+
 func TestCleanText(t *testing.T) {
 	if got, ok := cleanText("  bon\x00jour\r\n\x1b[31mà tous\xff ", 100); !ok || got != "bonjour\n[31mà tous" {
 		t.Errorf("got %q, %v", got, ok)

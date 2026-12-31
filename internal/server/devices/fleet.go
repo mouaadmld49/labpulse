@@ -226,3 +226,23 @@ func (s *Service) SetOpeningHours(ctx context.Context, actor, room uuid.UUID, h 
 		return s.record(ctx, &actor, "room.hours_changed", "room", room, map[string]any{"days": h})
 	})
 }
+
+// Rooms returns every room.
+func (s *Service) Rooms(ctx context.Context) ([]Room, error) { return s.repo.rooms(ctx) }
+
+// Inventories returns the latest hardware of every computer.
+func (s *Service) Inventories(ctx context.Context) (map[uuid.UUID][]protocol.Component, error) {
+	rows, err := s.repo.q(ctx).LatestInventories(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[uuid.UUID][]protocol.Component{}
+	for _, r := range rows {
+		var parts []protocol.Component
+		if err := json.Unmarshal(r.Components, &parts); err != nil {
+			return nil, err
+		}
+		out[r.DeviceID] = parts
+	}
+	return out, nil
+}

@@ -250,3 +250,48 @@ func (s *Service) SetRoomSettings(ctx context.Context, actor, room uuid.UUID, li
 		return s.audit.Record(ctx, audit.Entry{Actor: &actor, Action: "room.alert_rules_changed", TargetType: "room", TargetID: room.String()})
 	})
 }
+
+// During returns the alerts opened between two dates.
+func (s *Service) During(ctx context.Context, since, until time.Time) ([]Alert, error) {
+	return toAlerts(s.repo.q(ctx).AlertsDuring(ctx, alertsdb.AlertsDuringParams{Since: since, Until: until}))
+}
+
+// IncidentsDuring returns the rooms of the incidents opened between two dates,
+// once for each incident.
+func (s *Service) IncidentsDuring(ctx context.Context, since, until time.Time) ([]uuid.UUID, error) {
+	rows, err := s.repo.q(ctx).IncidentsDuring(ctx, alertsdb.IncidentsDuringParams{Since: since, Until: until})
+	out := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		out[i] = r.RoomID
+	}
+	return out, err
+}
+
+// OpenRules returns the rules of the open alerts of each computer.
+func (s *Service) OpenRules(ctx context.Context) (map[uuid.UUID][]Rule, error) {
+	list, err := s.repo.open(ctx)
+	out := map[uuid.UUID][]Rule{}
+	for _, a := range list {
+		out[a.Device] = append(out[a.Device], a.Rule)
+	}
+	return out, err
+}
+
+// HasCritical tells whether one of the rules is critical.
+func HasCritical(rules []Rule) bool {
+	return slices.ContainsFunc(rules, func(r Rule) bool { return r.severity() == Critical })
+}
+
+// Limit returns the opening threshold of a rule in a room.
+func (s *Service) Limit(ctx context.Context, room uuid.UUID, rule Rule) (float64, error) {
+	list, err := s.RoomSettings(ctx, room)
+	if err != nil {
+		return 0, err
+	}
+	for _, m := range list {
+		if m.Rule == rule && m.OpenAt != nil {
+			return *m.OpenAt, nil
+		}
+	}
+	return 0, ErrNotFound
+}

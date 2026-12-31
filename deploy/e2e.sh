@@ -15,6 +15,7 @@ compose up --build --detach --wait
 echo "mot de passe de test" | compose exec -T server /server create-admin -email admin@ecole.ma -name "Amina"
 echo "mot de passe de test" | compose exec -T server /server create-admin -email salles@ecole.ma -name "Salma"
 echo "mot de passe de test" | compose exec -T server /server create-admin -email tickets@ecole.ma -name "Hind"
+echo "mot de passe de test" | compose exec -T server /server create-admin -email examens@ecole.ma -name "Driss"
 # Six computers, installed before their room exists.
 KEY=$(compose exec -T server /server enroll-token -uses 6 -quiet)
 compose --profile simulator build simulator

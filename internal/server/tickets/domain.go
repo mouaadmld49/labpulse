@@ -52,6 +52,9 @@ func (l Level) Priority() int {
 	}
 }
 
+// raised is one level more urgent, because an exam is near (7.9).
+func raised(priority int) int { return max(1, priority-1) }
+
 // Source tells where a ticket comes from.
 type Source string
 
@@ -102,16 +105,19 @@ const repairWindow = 90 * 24 * time.Hour
 
 // Ticket is one repair.
 type Ticket struct {
-	ID        uuid.UUID
-	Number    int64
-	Device    uuid.UUID
-	Label     string
-	Room      *uuid.UUID
-	Kind      Kind
-	Source    Source
-	Status    Status
-	Level     Level
-	Priority  int
+	ID       uuid.UUID
+	Number   int64
+	Device   uuid.UUID
+	Label    string
+	Room     *uuid.UUID
+	Kind     Kind
+	Source   Source
+	Status   Status
+	Level    Level
+	Priority int
+	// ExamSoon tells that Priority was raised because of an exam. The stored
+	// priority does not change: everything goes back to normal after the exam.
+	ExamSoon  bool
 	Assignee  *uuid.UUID
 	CreatedAt time.Time
 	ClosedAt  *time.Time

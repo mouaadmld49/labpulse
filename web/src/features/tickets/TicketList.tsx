@@ -50,6 +50,9 @@ export function TicketList({ tickets }: { tickets: Ticket[] }) {
               className="flex flex-wrap items-center gap-x-4 gap-y-1 p-4 hover:bg-accent-soft"
             >
               <PriorityBadge priority={ticket.priority} />
+              {ticket.examSoon && (
+                <span className="text-sm font-medium">{t("ticket.examSoon")}</span>
+              )}
               <span className="min-w-48 flex-1">
                 <span className="block font-semibold">
                   <bdi>{ticket.label}</bdi> · {t(`kind.${ticket.kind}`)}

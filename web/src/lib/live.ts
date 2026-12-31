@@ -58,8 +58,13 @@ export function useLive(): Date | null {
         readAgain();
         readAlerts();
         readTickets();
+        void client.invalidateQueries({ queryKey: ["exams"] });
       });
       source.addEventListener("ping", news);
+      source.addEventListener("exams", () => {
+        news();
+        void client.invalidateQueries({ queryKey: ["exams"] });
+      });
       source.addEventListener("tickets", () => {
         news();
         readTickets();

@@ -643,10 +643,90 @@ paths:
           description: Codes
           content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { type: object, additionalProperties: false, required: [label, url], properties: { label: { type: string }, url: { type: string } } } } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /exams:
+    get:
+      operationId: listExams
+      summary: Exams to come, and those of the last week
+      responses:
+        "200":
+          description: Exams
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Exam" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: planExam
+      summary: Announce an exam (administrator, manager)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [roomId, name, startsAt, endsAt], properties: { roomId: { type: string, format: uuid }, name: { type: string }, startsAt: { type: string, format: date-time }, endsAt: { type: string, format: date-time } } } } }
+      responses:
+        "201":
+          description: Exam
+          content: { application/json: { schema: { $ref: "#/components/schemas/Exam" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /exams/{id}:
+    delete:
+      operationId: cancelExam
+      summary: Cancel an exam (administrator, manager)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /rooms/{id}/exam-checks:
+    get:
+      operationId: listExamChecks
+      summary: Latest checks of a room, the newest first
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Checks
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/ExamCheck" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: checkRoom
+      summary: Is every computer of this room ready, now?
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201":
+          description: Check
+          content: { application/json: { schema: { $ref: "#/components/schemas/ExamCheck" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /reports:
+    get:
+      operationId: getReport
+      summary: Figures of a period (administrator, manager, direction)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: room, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Report
+          content: { application/json: { schema: { $ref: "#/components/schemas/Report" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /reports/file:
+    get:
+      operationId: downloadReport
+      summary: The same report as a file
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: room, in: query, schema: { type: string, format: uuid } }
+        - { name: format, in: query, required: true, schema: { type: string, enum: [pdf, xlsx] } }
+        - { name: lang, in: query, required: true, schema: { type: string, enum: [fr, ar] } }
+      responses:
+        "200":
+          description: File
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        default: { $ref: "#/components/responses/Problem" }
   /stream:
     get:
       operationId: stream
-      summary: Live changes. Events - devices (array of Device), structure, alerts, tickets, ping
+      summary: Live changes. Events - devices (array of Device), structure, alerts, tickets, exams, ping
       responses:
         "200":
           description: Server-Sent Events
@@ -804,7 +884,7 @@ components:
     Ticket:
       type: object
       additionalProperties: false
-      required: [id, number, deviceId, label, roomId, kind, source, status, impact, urgency, priority, assigneeId, createdAt, closedAt, outcome]
+      required: [id, number, deviceId, label, roomId, kind, source, status, impact, urgency, priority, examSoon, assigneeId, createdAt, closedAt, outcome]
       properties:
         id: { type: string, format: uuid }
         number: { type: integer, format: int64 }
@@ -816,7 +896,8 @@ components:
         status: { type: string, enum: [open, in_progress, closed] }
         impact: { type: integer }
         urgency: { type: integer }
-        priority: { type: integer }
+        priority: { type: integer, description: Raised when an exam is near }
+        examSoon: { type: boolean }
         assigneeId: { type: string, format: uuid, nullable: true }
         createdAt: { type: string, format: date-time }
         closedAt: { type: string, format: date-time, nullable: true }
@@ -824,7 +905,7 @@ components:
     TicketDetail:
       type: object
       additionalProperties: false
-      required: [id, number, deviceId, label, roomId, kind, source, status, impact, urgency, priority, assigneeId, createdAt, closedAt, outcome, events, reports, photos]
+      required: [id, number, deviceId, label, roomId, kind, source, status, impact, urgency, priority, examSoon, assigneeId, createdAt, closedAt, outcome, events, reports, photos]
       properties:
         id: { type: string, format: uuid }
         number: { type: integer, format: int64 }
@@ -836,7 +917,8 @@ components:
         status: { type: string, enum: [open, in_progress, closed] }
         impact: { type: integer }
         urgency: { type: integer }
-        priority: { type: integer }
+        priority: { type: integer, description: Raised when an exam is near }
+        examSoon: { type: boolean }
         assigneeId: { type: string, format: uuid, nullable: true }
         createdAt: { type: string, format: date-time }
         closedAt: { type: string, format: date-time, nullable: true }
@@ -885,6 +967,105 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         role: { $ref: "#/components/schemas/Role" }
+    Exam:
+      type: object
+      additionalProperties: false
+      required: [id, roomId, name, startsAt, endsAt, by, near, check]
+      properties:
+        id: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        name: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        by: { type: string }
+        near: { type: boolean }
+        check:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [at, ready, total]
+          properties: { at: { type: string, format: date-time }, ready: { type: integer }, total: { type: integer } }
+    ExamProblem:
+      type: string
+      enum: ["off", unreachable, maintenance, critical_alert, disk_full, ram_high, ticket]
+    ExamCheck:
+      type: object
+      additionalProperties: false
+      required: [id, roomId, sessionId, at, by, ready, total, devices]
+      properties:
+        id: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid, nullable: true }
+        at: { type: string, format: date-time }
+        by: { type: string }
+        ready: { type: integer }
+        total: { type: integer }
+        devices:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, problems]
+            properties:
+              id: { type: string, format: uuid }
+              label: { type: string }
+              problems: { type: array, items: { $ref: "#/components/schemas/ExamProblem" } }
+    Counts:
+      type: object
+      additionalProperties: false
+      required: [computers, alerts, critical, incidents, opened, closed, repaired, stillOpen, repairHours]
+      properties:
+        computers: { type: integer }
+        alerts: { type: integer }
+        critical: { type: integer }
+        incidents: { type: integer }
+        opened: { type: integer }
+        closed: { type: integer }
+        repaired: { type: integer }
+        stillOpen: { type: integer }
+        repairHours: { type: number, nullable: true, description: Median time to repair }
+    ReportLine:
+      type: object
+      additionalProperties: false
+      required: [key, count]
+      properties: { key: { type: string }, count: { type: integer } }
+    Report:
+      type: object
+      additionalProperties: false
+      required: [total, rooms, alertKinds, ticketKinds, weakest]
+      properties:
+        total: { $ref: "#/components/schemas/Counts" }
+        rooms:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, name, computers, alerts, critical, incidents, opened, closed, repaired, stillOpen, repairHours]
+            properties:
+              code: { type: string }
+              name: { type: string }
+              computers: { type: integer }
+              alerts: { type: integer }
+              critical: { type: integer }
+              incidents: { type: integer }
+              opened: { type: integer }
+              closed: { type: integer }
+              repaired: { type: integer }
+              stillOpen: { type: integer }
+              repairHours: { type: number, nullable: true, description: Median time to repair }
+        alertKinds: { type: array, items: { $ref: "#/components/schemas/ReportLine" } }
+        ticketKinds: { type: array, items: { $ref: "#/components/schemas/ReportLine" } }
+        weakest:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, tickets, alerts, score]
+            properties:
+              label: { type: string }
+              tickets: { type: integer }
+              alerts: { type: integer }
+              score: { type: integer, nullable: true }
     DeviceState:
       type: string
       enum: [maintenance, unreachable, alert, "off", online]

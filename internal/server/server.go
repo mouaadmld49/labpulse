@@ -19,8 +19,10 @@ import (
 	"labpulse/internal/server/audit"
 	"labpulse/internal/server/auth"
 	"labpulse/internal/server/devices"
+	"labpulse/internal/server/exam"
 	"labpulse/internal/server/ingest"
 	"labpulse/internal/server/platform"
+	"labpulse/internal/server/reports"
 	"labpulse/internal/server/tickets"
 )
 
@@ -89,15 +91,22 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 	outbox := platform.NewOutbox(db, clock)
 	watch := alerts.NewService(db, computers, metrics, outbox, log, clock)
 	computers.SetAlertSource(watch)
-	repairs := tickets.NewService(db, computers, colleagues{accounts}, outbox, clock)
+	exams := exam.NewService(db, outbox, log, clock)
+	repairs := tickets.NewService(db, computers, colleagues{accounts}, exams, outbox, clock)
+	exams.SetRooms(situation{computers, metrics, watch, repairs, clock})
 	outbox.Handle(func(_ context.Context, e platform.Event) error {
-		if strings.HasPrefix(e.Type, "Ticket") {
+		switch {
+		case strings.HasPrefix(e.Type, "Ticket"):
 			computers.AnnounceTickets()
-		} else {
+		case e.Type == exam.EventChanged:
+			computers.AnnounceExams()
+			computers.AnnounceTickets() // an exam changes their priority
+		default:
 			computers.AnnounceAlerts()
 		}
 		return nil
 	})
+	documents := reports.NewService(sources{computers, watch, repairs}, clock, location, cfg.Typst)
 
 	people := auth.NewHTTP(accounts, cfg.TrustProxy)
 	viewer := func(ctx context.Context) devices.Viewer {
@@ -144,6 +153,11 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 			},
 			Repairs: repairs.Repairs,
 		}).Routes(r)
+		exam.NewHTTP(exams, exam.Guard{
+			View: view, Check: people.Require(auth.PermCheckExam), Plan: people.Require(auth.PermPlanExam),
+			Viewer: viewer, Name: func(ctx context.Context) string { return auth.CurrentUser(ctx).DisplayName },
+		}).Routes(r)
+		documents.Routes(r, people.Require(auth.PermReports))
 		tickets.NewHTTP(repairs, tickets.Guard{
 			View: view, Viewer: viewer, Actor: func(ctx context.Context) tickets.Actor {
 				u := auth.CurrentUser(ctx)
