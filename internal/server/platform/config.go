@@ -26,6 +26,11 @@ type Config struct {
 	QRURL string
 	// Typst is the program that makes the PDF files.
 	Typst string
+	// UpdatesDir holds the signed agents. Empty means no updates.
+	UpdatesDir string
+	// BackupStatus is the file written after each backup. Empty when the
+	// installation makes none, as on a developer's computer.
+	BackupStatus string
 }
 
 // LoadConfig reads and checks the configuration.
@@ -38,6 +43,8 @@ func LoadConfig() (Config, error) {
 		CAURL:       os.Getenv("LABPULSE_CA_URL"),
 		QRURL:       strings.TrimRight(os.Getenv("LABPULSE_QR_URL"), "/"),
 	}
+	c.UpdatesDir = os.Getenv("LABPULSE_UPDATES_DIR")
+	c.BackupStatus = os.Getenv("LABPULSE_BACKUP_STATUS")
 	if c.Typst = os.Getenv("LABPULSE_TYPST"); c.Typst == "" {
 		c.Typst = "typst"
 	}

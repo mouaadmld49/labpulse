@@ -1,0 +1,25 @@
+# Added to compose.yaml on a school's server: ready-made images, never downloaded.
+x-logs: &logs
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  db:
+    <<: *logs
+    pull_policy: never
+
+  server:
+    <<: *logs
+    image: labpulse-server:${LABPULSE_VERSION:?}
+    pull_policy: never
+    environment:
+      LABPULSE_PUBLIC_URL: https://${LABPULSE_HOST:?}
+      LABPULSE_QR_URL: ${LABPULSE_QR_URL:?}
+      LABPULSE_BACKUP_STATUS: /status/backup.json
+      LABPULSE_UPDATES_DIR: /updates
+    volumes: ["./status:/status:ro", "./updates:/updates:ro"]
+
+  web:
+    <<: *logs
+    image: labpulse-web:${LABPULSE_VERSION:?}
+    pull_policy: never
+    volumes: ["./certs:/certs:ro"]

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+if [ -e /var/lib/labpulse-agent/identity.json ]; then
+	/usr/lib/labpulse-agent/labpulse-agent install -quiet
+else
+	echo "Relie ce poste au serveur : sudo /usr/lib/labpulse-agent/labpulse-agent install -server ADRESSE -key CLÉ"
+fi

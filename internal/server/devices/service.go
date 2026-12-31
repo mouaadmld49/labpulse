@@ -32,6 +32,7 @@ type Service struct {
 	live     *hub
 	alerts   AlertSource
 	location *time.Location
+	updates  func() map[string]string
 
 	// started and lastListened are used by decision D3: see connection.
 	started, lastListened time.Time
@@ -43,13 +44,21 @@ type AlertSource interface {
 	AlertedDevices(ctx context.Context) (map[uuid.UUID]bool, error)
 }
 
+// SetUpdates tells which agent versions are offered, by system.
+func (s *Service) SetUpdates(available func() map[string]string) { s.updates = available }
+
+// System returns the operating system of a computer.
+func (s *Service) System(ctx context.Context, id uuid.UUID) (string, error) {
+	return s.repo.q(ctx).DeviceSystem(ctx, id)
+}
+
 // SetAlertSource must be called before Run.
 func (s *Service) SetAlertSource(a AlertSource) { s.alerts = a }
 
 // NewService builds the service. Run must be started to accept heartbeats.
 // Opening hours are read in location.
 func NewService(db *platform.DB, log AuditLog, clock platform.Clock, location *time.Location) *Service {
-	s := &Service{location: location, db: db, repo: repository{db: db}, audit: log, clock: clock, live: newHub(), started: clock.Now()}
+	s := &Service{location: location, updates: func() map[string]string { return nil }, db: db, repo: repository{db: db}, audit: log, clock: clock, live: newHub(), started: clock.Now()}
 	s.presence = platform.NewBatcher(25*time.Millisecond, 500, s.repo.savePresence)
 	return s
 }
@@ -155,7 +164,7 @@ func (s *Service) Heartbeat(ctx context.Context, device uuid.UUID, h protocol.He
 		ClockOffsetMs: h.SentAt.Sub(now).Milliseconds(),
 		Cpu:           platform.Real(h.CPU), Ram: platform.Real(h.RAM), Temperature: platform.Real(h.Temperature),
 	})
-	return protocol.HeartbeatResponse{ServerTime: s.clock.Now(), Config: protocol.DefaultConfig()}, err
+	return protocol.HeartbeatResponse{ServerTime: s.clock.Now(), Config: protocol.DefaultConfig(), Updates: s.updates()}, err
 }
 
 // Goodbye records an expected silence.

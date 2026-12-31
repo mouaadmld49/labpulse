@@ -723,6 +723,26 @@ paths:
             application/pdf: { schema: { type: string, format: binary } }
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
         default: { $ref: "#/components/responses/Problem" }
+  /system:
+    get:
+      operationId: getSystem
+      summary: Version and state of the backups (administrator)
+      responses:
+        "200":
+          description: State
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [version, backup]
+                properties:
+                  version: { type: string }
+                  backup:
+                    type: string
+                    enum: [ok, late, failed, none]
+                    description: none when this installation makes no backups
+        default: { $ref: "#/components/responses/Problem" }
   /stream:
     get:
       operationId: stream

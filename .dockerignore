@@ -6,3 +6,4 @@ docs
 web/dist
 web/playwright-report
 web/test-results
+dist

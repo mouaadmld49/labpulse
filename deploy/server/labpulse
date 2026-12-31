@@ -1,0 +1,187 @@
+#!/bin/sh
+# Daily commands of a LabPulse server.
+set -eu
+cd /opt/labpulse
+LOCAL=/var/backups/labpulse
+DISK=/mnt/labpulse-sauvegarde
+
+usage() {
+	cat <<'EOF'
+Utilisation : sudo labpulse COMMANDE
+  status                       état du serveur, des sauvegardes et du certificat
+  start | stop | logs          démarre, arrête, affiche les journaux
+  admin EMAIL "NOM"            crée un administrateur
+  reset-totp EMAIL             téléphone perdu : nouveau second facteur
+  room CODE "NOM"              crée une salle
+  key [NOMBRE]                 clé d'installation pour NOMBRE postes, valable 24 h
+  devices                      liste des postes
+  revoke CODE                  refuse un poste volé
+  backup                       sauvegarde maintenant
+  backup-disk /dev/XXX         choisit le disque externe des sauvegardes
+  restore FICHIER              remet une sauvegarde
+  certificate CERTIFICAT CLÉ   utilise le certificat d'un nom de domaine
+EOF
+}
+fail() { echo "Erreur : $*" >&2; exit 1; }
+compose() { docker compose --env-file .env -f compose.yaml -f server.yaml "$@"; }
+value() { sed -n "s/^$1=//p" .env; }
+# set_value NAME VALUE changes one line of .env, or adds it.
+set_value() {
+	(
+		umask 077
+		grep -v "^$1=" .env >.env.new || true
+		echo "$1=$2" >>.env.new
+	)
+	mv .env.new .env
+}
+start() { compose up --no-build --detach --wait --quiet-pull; }
+
+# The archive holds the secrets: it is encrypted with the recovery code.
+backup() {
+	OK=false
+	WORK=$(mktemp -d "$LOCAL/work.XXXXXX")
+	trap 'rm -rf "$WORK"; write_status' EXIT
+	NAME=labpulse-$(date +%Y-%m-%d-%H%M%S).backup
+	mkdir "$WORK/files"
+	compose exec -T db pg_dump -U labpulse -Fc labpulse >"$WORK/files/database"
+	compose exec -T web tar -C /data -cf - caddy >"$WORK/files/caddy.tar"
+	cp .env "$WORK/files/env"
+	cp -R certs "$WORK/files/certs"
+	# shellcheck disable=SC2094 # the list leaves itself out
+	(cd "$WORK/files" && find . -type f ! -name SUMS -exec sha256sum {} + >SUMS)
+	tar -C "$WORK/files" -czf "$WORK/archive" .
+	openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass file:recovery-code -in "$WORK/archive" -out "$WORK/$NAME"
+	mv "$WORK/$NAME" "$LOCAL/$NAME"
+	keep "$LOCAL" 7
+	mountpoint -q "$DISK" || mount "$DISK" 2>/dev/null || fail "le disque externe n'est pas branché. Une copie reste sur ce serveur : $LOCAL/$NAME"
+	cp "$LOCAL/$NAME" "$DISK/$NAME.part"
+	sync "$DISK/$NAME.part"
+	cmp -s "$LOCAL/$NAME" "$DISK/$NAME.part" || fail "la copie sur le disque externe est abîmée"
+	mv "$DISK/$NAME.part" "$DISK/$NAME"
+	keep "$DISK" 30
+	OK=true
+	echo "Sauvegarde faite : $DISK/$NAME"
+}
+write_status() { printf '{"ok":%s,"at":"%s"}\n' "$OK" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >status/backup.json; }
+# keep FOLDER NUMBER removes our oldest backups; dates sort by name.
+keep() {
+	find "$1" -maxdepth 1 -name 'labpulse-????-??-??-??????.backup' | sort -r | tail -n +"$(($2 + 1))" | while read -r old; do rm -f "$old"; done
+}
+
+backup_disk() {
+	[ -b "${1:-}" ] || {
+		lsblk -o PATH,SIZE,FSTYPE,LABEL,MODEL
+		fail "indique la partition du disque externe, par exemple : sudo labpulse backup-disk /dev/sdb1"
+	}
+	ID=$(blkid -s UUID -o value "$1") || ID=
+	[ -n "$ID" ] || fail "ce disque n'est pas formaté. Formate-le d'abord depuis un PC : rien n'a été modifié"
+	mkdir -p "$DISK"
+	if mountpoint -q "$DISK"; then umount "$DISK"; fi
+	sed -i '\|[[:space:]]'"$DISK"'[[:space:]]|d' /etc/fstab
+	# nofail: the server must start without the disk.
+	echo "UUID=$ID $DISK auto nofail,nosuid,nodev,noexec,x-systemd.device-timeout=10s 0 0" >>/etc/fstab
+	systemctl daemon-reload
+	mount "$DISK"
+	backup
+}
+
+restore() {
+	FILE=$(readlink -f "${1:-}") && [ -f "$FILE" ] || fail "fichier introuvable"
+	WORK=$(mktemp -d "$LOCAL/work.XXXXXX")
+	trap 'rm -rf "$WORK"' EXIT
+	open() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "$1" -in "$FILE" 2>/dev/null | tar -C "$WORK" -xzf - 2>/dev/null && (cd "$WORK" && sha256sum --check --quiet SUMS >/dev/null 2>&1); }
+	if ! open file:recovery-code; then
+		printf "Code de récupération de cette sauvegarde : "
+		read -r CODE
+		printf '%s\n' "$CODE" >"$WORK.code"
+		if open "file:$WORK.code"; then GOOD=yes; else GOOD=no; fi
+		rm -f "$WORK.code"
+		[ "$GOOD" = yes ] || fail "mauvais code, ou sauvegarde abîmée. Rien n'a été modifié"
+		NEWCODE=$CODE
+	fi
+	echo "Les données actuelles de LabPulse seront remplacées par celles de $(basename "$FILE")."
+	printf "Écris RESTAURER pour continuer : "
+	read -r ANSWER
+	[ "$ANSWER" = RESTAURER ] || fail "abandon, rien n'a été modifié"
+
+	compose up --no-build --detach --wait db
+	db() { compose exec -T db "$@"; }
+	# Filled beside the current database: a failure changes nothing.
+	db dropdb -U labpulse --if-exists labpulse_new
+	db createdb -U labpulse labpulse_new
+	db pg_restore -U labpulse --exit-on-error -d labpulse_new <"$WORK/database" || fail "la base n'a pas pu être relue. Rien n'a été modifié"
+	compose stop server web
+	db dropdb -U labpulse --if-exists --force labpulse_before
+	db psql -q -U labpulse -d postgres -v ON_ERROR_STOP=1 \
+		-c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='labpulse'" \
+		-c "ALTER DATABASE labpulse RENAME TO labpulse_before" -c "ALTER DATABASE labpulse_new RENAME TO labpulse" >/dev/null
+	# This server keeps its own database password and version.
+	cp .env .env.before && chmod 600 .env.before
+	for name in LABPULSE_SECRET_KEY LABPULSE_HOST LABPULSE_QR_URL LABPULSE_TLS LABPULSE_CA_URL; do
+		line=$(grep "^$name=" "$WORK/env" || true)
+		sed -i "/^$name=/d" .env
+		[ -z "$line" ] || echo "$line" >>.env
+	done
+	cp -R "$WORK/certs/." certs/
+	compose run --rm --no-deps -T --entrypoint tar web -C /data -xf - <"$WORK/caddy.tar"
+	if [ -n "${NEWCODE:-}" ]; then (umask 077 && printf '%s\n' "$NEWCODE" >recovery-code); fi
+	start
+	echo "Sauvegarde remise. Adresse du serveur : https://$(value LABPULSE_HOST)"
+	echo "Les anciennes données restent dans la base labpulse_before jusqu'à la prochaine restauration."
+}
+
+certificate() {
+	[ -f "${1:-}" ] && [ -f "${2:-}" ] || fail "indique le certificat complet, puis sa clé"
+	HOST=$(value LABPULSE_HOST)
+	openssl x509 -in "$1" -noout -checkhost "$HOST" | grep -q "does match" || fail "ce certificat n'est pas fait pour $HOST"
+	openssl x509 -in "$1" -noout -checkend 86400 >/dev/null || fail "ce certificat est expiré"
+	[ "$(openssl x509 -in "$1" -noout -pubkey)" = "$(openssl pkey -in "$2" -pubout)" ] || fail "la clé ne correspond pas au certificat"
+	if [ -z "$(value LABPULSE_TLS)" ] && [ "$(compose exec -T db psql -U labpulse -qAt -c 'SELECT count(*) FROM devices')" != 0 ]; then
+		echo "Attention : les agents déjà installés ne connaissent que l'ancien certificat. Il faudra les réinstaller."
+		printf "Écris CONTINUER : "
+		read -r ANSWER
+		[ "$ANSWER" = CONTINUER ] || fail "abandon, rien n'a été modifié"
+	fi
+	install -m 600 "$1" certs/site.crt
+	install -m 600 "$2" certs/site.key
+	set_value LABPULSE_TLS "/certs/site.crt /certs/site.key"
+	set_value LABPULSE_CA_URL ""
+	set_value LABPULSE_QR_URL "https://$HOST"
+	start
+	compose restart web
+	echo "Certificat en place jusqu'au $(openssl x509 -in certs/site.crt -noout -enddate | cut -d= -f2)."
+}
+
+status() {
+	echo "LabPulse $(value LABPULSE_VERSION) : https://$(value LABPULSE_HOST)"
+	compose ps --format '{{.Service}} : {{.Status}}'
+	echo "Heure du serveur : $(date)"
+	LAST=$(find "$DISK" -maxdepth 1 -name 'labpulse-*.backup' 2>/dev/null | sort | tail -1)
+	if mountpoint -q "$DISK"; then echo "Dernière sauvegarde : ${LAST:-aucune}"; else echo "Disque de sauvegarde : NON BRANCHÉ"; fi
+	df -h --output=avail /var/lib/docker | tail -1 | sed 's/^ */Place libre : /'
+	if [ -n "$(value LABPULSE_TLS)" ] && ! openssl x509 -in certs/site.crt -noout -checkend 1814400 >/dev/null; then
+		echo "CERTIFICAT À RENOUVELER avant le $(openssl x509 -in certs/site.crt -noout -enddate | cut -d= -f2)"
+	fi
+}
+
+command=${1:-help}
+[ $# -eq 0 ] || shift
+case $command in help | -h | --help) usage; exit 0 ;; esac
+[ "$(id -u)" = 0 ] || fail "lance cette commande avec sudo"
+case $command in
+start) start ;;
+stop) compose stop ;;
+logs) compose logs --follow --tail 100 ;;
+status) status ;;
+admin) compose exec server /server create-admin -email "${1:?email}" -name "${2:?nom}" ;;
+reset-totp) compose exec server /server reset-totp -email "${1:?email}" ;;
+room) compose exec server /server add-room -code "${1:?code}" -name "${2:?nom}" ;;
+key) compose exec server /server enroll-token -uses "${1:-1}" ;;
+devices) compose exec server /server devices ;;
+revoke) compose exec server /server revoke -code "${1:?code}" ;;
+backup) backup ;;
+backup-disk) backup_disk "$@" ;;
+restore) restore "$@" ;;
+certificate) certificate "$@" ;;
+*) usage; exit 1 ;;
+esac

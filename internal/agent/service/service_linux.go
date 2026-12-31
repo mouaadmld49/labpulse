@@ -66,6 +66,8 @@ esac
 exit 0
 `
 
+func programPath() string { return program }
+
 // Prepare creates the protected state folder.
 func Prepare() error {
 	if os.Geteuid() != 0 {

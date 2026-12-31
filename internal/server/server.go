@@ -24,6 +24,7 @@ import (
 	"labpulse/internal/server/platform"
 	"labpulse/internal/server/reports"
 	"labpulse/internal/server/tickets"
+	"labpulse/internal/server/updates"
 )
 
 // App is the assembled application.
@@ -34,6 +35,7 @@ type App struct {
 	Alerts  *alerts.Service
 	Outbox  *platform.Outbox
 	Tickets *tickets.Service
+	Updates *updates.Service
 	Handler chi.Router
 }
 
@@ -48,6 +50,7 @@ func (a *App) Run(ctx context.Context) {
 	wg.Go(func() { every(ctx, time.Minute, "alerts", a.Alerts.EvaluateMeasures) })
 	wg.Go(func() { every(ctx, time.Hour, "disk forecasts", a.Alerts.EvaluateForecasts) })
 	wg.Go(func() { every(ctx, time.Second, "events", ignoreCount(a.Outbox.Deliver)) })
+	wg.Go(func() { every(ctx, time.Minute, "agent updates", a.Updates.Refresh) })
 	wg.Go(func() { every(ctx, time.Hour, "visitor data", a.Tickets.Erase) })
 	wg.Go(func() { every(ctx, time.Hour, "old events", a.Outbox.Clean) })
 	wg.Go(func() { every(ctx, time.Minute, "hourly summary", ignoreCount(a.Ingest.Summarise)) })
@@ -157,6 +160,7 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 			View: view, Check: people.Require(auth.PermCheckExam), Plan: people.Require(auth.PermPlanExam),
 			Viewer: viewer, Name: func(ctx context.Context) string { return auth.CurrentUser(ctx).DisplayName },
 		}).Routes(r)
+		r.With(people.Require(auth.PermManageRooms)).Get("/system", systemStatus(cfg.BackupStatus, clock))
 		documents.Routes(r, people.Require(auth.PermReports))
 		tickets.NewHTTP(repairs, tickets.Guard{
 			View: view, Viewer: viewer, Actor: func(ctx context.Context) tickets.Actor {
@@ -175,8 +179,13 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 	tickets.NewPublic(repairs, cfg.TrustProxy).Routes(r)
 	agents := devices.NewHTTP(computers)
 	agents.Routes(r)
+	offers := updates.NewService(cfg.UpdatesDir)
+	computers.SetUpdates(offers.Available)
+	offers.Routes(r, agents.RequireAgent, func(ctx context.Context) (string, error) {
+		return computers.System(ctx, devices.DeviceID(ctx))
+	})
 	metrics.Routes(r, ingest.Agents{Require: agents.RequireAgent, DeviceID: devices.DeviceID})
-	return &App{Auth: accounts, Devices: computers, Ingest: metrics, Alerts: watch, Outbox: outbox, Tickets: repairs, Handler: r}, nil
+	return &App{Auth: accounts, Devices: computers, Ingest: metrics, Alerts: watch, Outbox: outbox, Tickets: repairs, Updates: offers, Handler: r}, nil
 }
 
 func recoverPanics(next http.Handler) http.Handler {

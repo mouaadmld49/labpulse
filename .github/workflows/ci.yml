@@ -65,6 +65,15 @@ jobs:
       - run: make generate
       - run: git diff --exit-code
 
+  install:
+    name: Installation without Internet, backup and restoration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck deploy/*.sh deploy/server/install.sh deploy/server/labpulse deploy/linux/*
+      - run: make package ubuntu=24.04
+      - run: sudo LABPULSE_THROWAWAY_MACHINE=yes sh deploy/install-test.sh "$PWD"/dist/labpulse-*
+
   e2e:
     runs-on: ubuntu-latest
     steps:

@@ -4,7 +4,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 export POSTGRES_PASSWORD=e2e LABPULSE_HOST=localhost LABPULSE_HTTPS_PORT=8543 LABPULSE_HTTP_PORT=8580
-export LABPULSE_SECRET_KEY="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
+LABPULSE_SECRET_KEY=$(head -c 32 /dev/urandom | base64 | tr -d '\n')
+export LABPULSE_SECRET_KEY
 export LABPULSE_URL="https://localhost:8543"
 # COMPOSE_EXTRA adds options, for example another -f file behind a company proxy.
 # shellcheck disable=SC2086

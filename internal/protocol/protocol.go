@@ -58,6 +58,9 @@ type HeartbeatRequest struct {
 type HeartbeatResponse struct {
 	ServerTime time.Time `json:"serverTime"`
 	Config     Config    `json:"config"`
+	// Updates gives the version offered for each system. It is only a hint: the
+	// agent believes the signed manifest, never this.
+	Updates map[string]string `json:"updates,omitempty"`
 }
 
 // Config is the closed list of what the server may change on an agent.
