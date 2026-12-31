@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **en attente d'accord avant la phase 1**. Aucun code n'est écrit.
+État : **phase 1 terminée, en attente d'accord avant la phase 2**.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -20,9 +20,9 @@ Une case n'est cochée que si le point a été exécuté et vérifié.
 | Q3 | Les téléphones peuvent-ils joindre le serveur par le Wi-Fi ? | Oui |
 | Q4 | Le serveur sera-t-il un PC dédié sous Linux ? | Oui, Ubuntu LTS |
 
-## Décisions proposées
+## Décisions
 
-Elles règlent les contradictions et les oublis du cahier. Elles sont appliquées si le plan est accepté.
+Elles règlent les contradictions et les oublis du cahier. Acceptées avec le plan.
 
 ### États et alertes
 - **D1. État d'un poste.** On enregistre séparément la connexion (en ligne, éteint, injoignable), les alertes et la maintenance, car un poste peut être éteint et en maintenance. L'écran montre un seul état, par priorité : maintenance, injoignable, en alerte, éteint, en ligne.
@@ -57,17 +57,18 @@ Elles règlent les contradictions et les oublis du cahier. Elles sont appliquée
 ## Phases
 
 ### Phase 1. Fondations
-- [ ] Dépôt, structure, `Makefile`, versions vérifiées dans les documentations officielles
-- [ ] Docker Compose : PostgreSQL, serveur, Caddy
-- [ ] Migrations `goose`, accès `sqlc`, tables `users`, `sessions`, `audit_log`
-- [ ] Création du premier administrateur en ligne de commande
-- [ ] Connexion Argon2id, cookies, CSRF, limite de débit, TOTP et codes de secours
-- [ ] Rôles vérifiés côté serveur, avec un test par rôle
-- [ ] Interface minimale fr/ar, sens d'écriture, thèmes clair et sombre
-- [ ] OpenAPI et client TypeScript généré
-- [ ] CI : format, lint, tests, `govulncheck`, `npm audit`, compilation Windows et Linux
-- [ ] `ARCHITECTURE.md`, premiers ADR, ébauche de `SECURITY.md`
-- [ ] **Fin :** `make dev` lance tout et un administrateur se connecte
+- [x] Dépôt, structure, `Makefile`, versions vérifiées dans les registres officiels
+- [x] Docker Compose : PostgreSQL, serveur, Caddy
+- [x] Migrations `goose`, accès `sqlc`, tables `users`, `sessions`, `audit_log`
+- [x] Création du premier administrateur en ligne de commande
+- [x] Connexion Argon2id, cookies, CSRF, limite de débit, TOTP et codes de secours
+- [x] Rôles vérifiés côté serveur, avec un test par rôle
+- [x] Interface minimale fr/ar, sens d'écriture, thèmes clair et sombre
+- [x] Gestion des comptes par l'administrateur (ajout au plan, pour vérifier les rôles sur de vraies routes)
+- [x] OpenAPI et client TypeScript généré
+- [ ] CI : format, lint, tests, `govulncheck`, `npm audit`, compilation Windows et Linux. Le fichier est écrit ; il n'a pas encore tourné, faute de dépôt GitHub (Q1)
+- [x] `ARCHITECTURE.md`, premiers ADR, ébauche de `SECURITY.md`
+- [x] **Fin :** `make dev` lance tout et un administrateur se connecte
 - [ ] **[Toi]** même essai sur ton ordinateur
 
 ### Phase 2. Agent et réception
@@ -85,6 +86,7 @@ Elles règlent les contradictions et les oublis du cahier. Elles sont appliquée
 - [ ] **[Toi] Fin :** un vrai PC Windows apparaît ; arrêt, veille et démarrage rapide testés
 
 ### Phase 3. Carte des salles
+- [ ] Changement de son propre mot de passe
 - [ ] États (D1, D3) et flux SSE avec reprise après coupure
 - [ ] Vue générale, salle, poste avec courbes
 - [ ] Administration des salles, éditeur de plan, liste « À placer »

@@ -39,9 +39,12 @@ Avancement et décisions : `docs/PLAN.md`. Le lire avant de commencer une tâche
 - Interface : textes dans `web/src/i18n` (fr et ar), propriétés CSS logiques (`ms-`, `pe-`, pas `ml-`, `pr-`). Quatre situations par écran : chargement, vide, erreur, données.
 - Tests SQL sur un vrai PostgreSQL (Testcontainers), pas de base simulée.
 
-## Commandes (créées en phase 1, pas encore disponibles)
-- `make dev` : lance base, serveur et interface
-- `make test` : tests Go et web
+## Commandes
+`make` seul affiche la liste.
+- `make dev` : lance base, serveur et interface sur https://localhost:8443
+- `make test` : tests Go (Docker nécessaire) et web
+- `make e2e` : parcours complets dans un navigateur, sur une installation temporaire
 - `make lint` : format et analyse
-- `make build` : serveur, et agent Windows et Linux
-- `make simulate` : faux postes
+- `make generate` : après un changement de `queries.sql`, des migrations ou de `api/openapi.yaml`
+- `make build` : programmes Linux et Windows dans `bin/`
+- `make simulate` : faux postes (arrive en phase 2)
