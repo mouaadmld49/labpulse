@@ -372,10 +372,124 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /alerts:
+    get:
+      operationId: listAlerts
+      summary: What is happening now, the most serious first
+      responses:
+        "200":
+          description: Alerts
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlertList" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /alerts/past:
+    get:
+      operationId: listPastAlerts
+      summary: Resolved alerts, the newest first
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Alerts
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlertList" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /alerts/{id}/acknowledge:
+    post:
+      operationId: acknowledgeAlert
+      summary: Tell that somebody is dealing with an alert (administrator, manager)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /incidents/{id}/acknowledge:
+    post:
+      operationId: acknowledgeIncident
+      summary: Tell that somebody is dealing with an incident (administrator, manager)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /rooms/{id}/alert-rules:
+    get:
+      operationId: getAlertRules
+      summary: Thresholds of a room (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Rules
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlertRules" } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: setAlertRules
+      summary: Change the thresholds of a room (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AlertRules" } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /rooms/{id}/hours:
+    get:
+      operationId: getHours
+      summary: Opening hours of a room (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Hours, from Monday to Sunday
+          content: { application/json: { schema: { $ref: "#/components/schemas/Hours" } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: setHours
+      summary: Change the opening hours of a room (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Hours" } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/health:
+    get:
+      operationId: getHealth
+      summary: Health score, explained, and latest alerts
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Health
+          content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/accept-hardware:
+    post:
+      operationId: acceptHardware
+      summary: Make the present hardware the reference (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/purchase-year:
+    put:
+      operationId: setPurchaseYear
+      summary: Record the purchase year, or null (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [year], properties: { year: { type: integer, nullable: true } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
   /stream:
     get:
       operationId: stream
-      summary: Live changes. Events - devices (array of Device), structure, ping
+      summary: Live changes. Events - devices (array of Device), structure, alerts, ping
       responses:
         "200":
           description: Server-Sent Events
@@ -423,6 +537,110 @@ components:
       properties:
         state: { type: string, enum: [active, totp_required, totp_setup_required] }
         user: { $ref: "#/components/schemas/User" }
+    AlertRule:
+      type: string
+      enum: [disk_full, ram_high, temp_high, temp_abnormal, disk_forecast, smart_failing, hardware_changed, unreachable]
+    Part:
+      type: object
+      additionalProperties: false
+      required: [kind, model]
+      properties:
+        kind: { type: string, enum: [cpu, board, memory, disk, gpu] }
+        model: { type: string }
+    Alert:
+      type: object
+      additionalProperties: false
+      required: [id, deviceId, label, roomId, rule, severity, details, openedAt, resolvedAt, acknowledgedAt, acknowledgedBy]
+      properties:
+        id: { type: string, format: uuid }
+        deviceId: { type: string, format: uuid }
+        label: { type: string }
+        roomId: { type: string, format: uuid, nullable: true }
+        rule: { $ref: "#/components/schemas/AlertRule" }
+        severity: { type: string, enum: [critical, medium] }
+        details:
+          type: object
+          additionalProperties: false
+          properties:
+            value: { type: number }
+            usual: { type: number }
+            volume: { type: string }
+            days: { type: integer }
+            disk: { type: string }
+            removed: { type: array, items: { $ref: "#/components/schemas/Part" } }
+            added: { type: array, items: { $ref: "#/components/schemas/Part" } }
+        openedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        acknowledgedAt: { type: string, format: date-time, nullable: true }
+        acknowledgedBy: { type: string }
+    Incident:
+      type: object
+      additionalProperties: false
+      required: [id, roomId, devices, openedAt, resolvedAt, acknowledgedAt, acknowledgedBy]
+      properties:
+        id: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        devices: { type: integer }
+        openedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        acknowledgedAt: { type: string, format: date-time, nullable: true }
+        acknowledgedBy: { type: string }
+    AlertList:
+      type: object
+      additionalProperties: false
+      required: [incidents, alerts, nextCursor]
+      properties:
+        incidents: { type: array, items: { $ref: "#/components/schemas/Incident" } }
+        alerts: { type: array, items: { $ref: "#/components/schemas/Alert" } }
+        nextCursor: { type: string, nullable: true }
+    AlertRules:
+      type: object
+      additionalProperties: false
+      required: [rules]
+      properties:
+        rules:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [rule, enabled, openAt, closeAt, minutes]
+            properties:
+              rule: { $ref: "#/components/schemas/AlertRule" }
+              enabled: { type: boolean }
+              openAt: { type: number, nullable: true }
+              closeAt: { type: number, nullable: true }
+              minutes: { type: integer, nullable: true }
+    Hours:
+      type: object
+      additionalProperties: false
+      required: [days]
+      properties:
+        days:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            type: object
+            nullable: true
+            additionalProperties: false
+            required: [open, close]
+            properties: { open: { type: string }, close: { type: string } }
+    Health:
+      type: object
+      additionalProperties: false
+      required: [score, reasons, alerts]
+      properties:
+        score: { type: integer }
+        reasons:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [reason, points]
+            properties:
+              reason: { type: string, enum: [disk_full, ram_high, temp_high, temp_abnormal, disk_forecast, smart_failing, hardware_changed, unreachable, age] }
+              points: { type: integer }
+        alerts: { type: array, items: { $ref: "#/components/schemas/Alert" } }
     DeviceState:
       type: string
       enum: [maintenance, unreachable, alert, "off", online]
@@ -450,7 +668,7 @@ components:
     DeviceDetail:
       type: object
       additionalProperties: false
-      required: [id, code, shortCode, os, state, seat, lastSeenAt, cpu, ram, temperature, duplicate, agentVersion, enrolledAt, clockOffsetSeconds, components, inventoryAt]
+      required: [id, code, shortCode, os, state, seat, lastSeenAt, cpu, ram, temperature, duplicate, agentVersion, enrolledAt, clockOffsetSeconds, components, inventoryAt, purchaseYear]
       properties:
         id: { type: string, format: uuid }
         code: { type: string, nullable: true }
@@ -472,6 +690,7 @@ components:
         enrolledAt: { type: string, format: date-time }
         clockOffsetSeconds: { type: integer }
         inventoryAt: { type: string, format: date-time, nullable: true }
+        purchaseYear: { type: integer, nullable: true }
         components:
           type: array
           items:

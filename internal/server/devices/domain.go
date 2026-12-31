@@ -27,6 +27,8 @@ var (
 	ErrNoSuchRoom     = errors.New("no room has this code")
 	ErrCodeTaken      = errors.New("device code already used")
 	ErrRoomNotEmpty   = errors.New("the room still has computers")
+	ErrInvalidHours   = errors.New("opening hours must look like 08:00 and end after they start")
+	ErrInvalidYear    = errors.New("the purchase year is not possible")
 	ErrInvalidLayout  = errors.New("two computers on one seat, or a seat outside the plan")
 )
 
@@ -57,6 +59,9 @@ type Device struct {
 	Seat           *Seat
 	Maintenance    bool
 	State          State
+	PurchaseYear   *int
+	// connection is the state without maintenance and alerts.
+	connection State
 }
 
 // Seat is a position on the plan, from 0.
@@ -67,6 +72,7 @@ type Room struct {
 	ID            uuid.UUID
 	Code, Name    string
 	Columns, Rows int
+	Hours         OpeningHours
 }
 
 // Viewer is the person asking. A technician only sees some rooms.
@@ -113,12 +119,18 @@ func connection(now, started, lastListened time.Time, seen *time.Time, goodbye b
 	}
 }
 
-// shown applies the priorities of decision D1. Alerts arrive in phase 4.
-func shown(connection State, maintenance bool) State {
-	if maintenance {
+// shown applies the priorities of decision D1.
+func shown(connection State, maintenance, alert bool) State {
+	switch {
+	case maintenance:
 		return StateMaintenance
+	case connection == StateUnreachable:
+		return StateUnreachable
+	case alert:
+		return StateAlert
+	default:
+		return connection
 	}
-	return connection
 }
 
 const maxSide = 20

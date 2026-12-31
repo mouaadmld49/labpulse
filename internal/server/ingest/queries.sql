@@ -62,3 +62,20 @@ ORDER BY v.volume, v.day DESC;
 
 -- name: DiskHealthOf :many
 SELECT fingerprint, model, passed, checked_at FROM disk_health WHERE device_id = $1 ORDER BY model, fingerprint;
+
+-- name: RecentMinutes :many
+SELECT device_id, minute, ram_avg, temp_avg FROM metrics_minute WHERE minute > sqlc.arg(since) ORDER BY device_id, minute;
+
+-- name: TemperatureHours :many
+SELECT hour, temp_avg::real AS temp FROM metrics_hour
+WHERE device_id = $1 AND hour >= sqlc.arg(since) AND temp_avg IS NOT NULL ORDER BY hour;
+
+-- name: VolumeDays :many
+SELECT device_id, volume, day, minute, total_bytes, used_bytes FROM volume_daily WHERE day >= sqlc.arg(since) ORDER BY device_id, volume, day;
+
+-- name: FailingDisks :many
+-- A disk not checked for a day, while the computer was on, has been removed.
+SELECT h.device_id, h.model FROM disk_health h
+WHERE NOT h.passed AND NOT EXISTS (
+    SELECT 1 FROM metrics_minute m WHERE m.device_id = h.device_id AND m.minute > h.checked_at + interval '1 day')
+ORDER BY h.device_id, h.model;

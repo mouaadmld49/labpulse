@@ -117,6 +117,8 @@ var problems = []struct {
 	{ErrInvalidCode, http.StatusUnprocessableEntity, "invalid_device_code"},
 	{ErrInvalidMessage, http.StatusUnprocessableEntity, "invalid_message"},
 	{ErrInvalidRoom, http.StatusUnprocessableEntity, "invalid_room"},
+	{ErrInvalidHours, http.StatusUnprocessableEntity, "invalid_hours"},
+	{ErrInvalidYear, http.StatusUnprocessableEntity, "invalid_year"},
 	{ErrInvalidLayout, http.StatusUnprocessableEntity, "invalid_layout"},
 	{ErrInvalidUses, http.StatusUnprocessableEntity, "invalid_uses"},
 	{ErrRoomTaken, http.StatusConflict, "room_taken"},

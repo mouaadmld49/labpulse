@@ -28,6 +28,9 @@ const (
 	Resume
 )
 
+// confirmAfter is the time between the first inventory and its confirmation.
+const confirmAfter = 10 * time.Minute
+
 // refusedPause slows down an agent that the server does not know any more.
 const refusedPause = 5 * time.Minute
 
@@ -301,6 +304,9 @@ func (a *Agent) retry(ctx context.Context, what string, send func(context.Contex
 }
 
 func (a *Agent) inventories(ctx context.Context) {
+	// The second inventory comes early: the server only believes a change that it
+	// has seen twice.
+	confirm := true
 	for {
 		request := protocol.InventoryRequest{Components: a.source.Components()}
 		if len(request.Components) > 0 {
@@ -313,7 +319,11 @@ func (a *Agent) inventories(ctx context.Context) {
 				return false, err
 			})
 		}
-		if !pause(ctx, time.Duration(a.settings().InventoryHours)*time.Hour, a.inventory) {
+		wait := time.Duration(a.settings().InventoryHours) * time.Hour
+		if confirm {
+			wait, confirm = confirmAfter, false
+		}
+		if !pause(ctx, wait, a.inventory, &confirm) { // true again after a wake-up
 			return
 		}
 	}
@@ -328,7 +338,7 @@ func (a *Agent) smartChecks(ctx context.Context) {
 				a.mu.Unlock()
 			}
 		}
-		if !pause(ctx, time.Duration(a.settings().SmartHours)*time.Hour, nil) {
+		if !pause(ctx, time.Duration(a.settings().SmartHours)*time.Hour, nil, nil) {
 			return
 		}
 	}
@@ -340,8 +350,8 @@ func (a *Agent) settings() protocol.Config {
 	return a.config
 }
 
-// pause waits for d or for wake. It returns false when ctx ends.
-func pause(ctx context.Context, d time.Duration, wake <-chan struct{}) bool {
+// pause waits for d or for wake, and then sets woken. It returns false when ctx ends.
+func pause(ctx context.Context, d time.Duration, wake <-chan struct{}, woken *bool) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
 	select {
@@ -349,6 +359,7 @@ func pause(ctx context.Context, d time.Duration, wake <-chan struct{}) bool {
 		return false
 	case <-timer.C:
 	case <-wake:
+		*woken = true
 	}
 	return true
 }

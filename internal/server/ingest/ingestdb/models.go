@@ -8,9 +8,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type RollupPending struct {
 	DeviceID uuid.UUID
 	Hour     time.Time
+}
+
+type VolumeDaily struct {
+	DeviceID   uuid.UUID
+	Volume     string
+	Day        pgtype.Date
+	Minute     time.Time
+	TotalBytes int64
+	UsedBytes  int64
 }

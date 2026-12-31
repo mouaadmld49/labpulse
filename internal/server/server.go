@@ -9,10 +9,12 @@ import (
 	"runtime/debug"
 	"sync"
 	"time"
+	_ "time/tzdata" // the container has no time zones of its own
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"labpulse/internal/server/alerts"
 	"labpulse/internal/server/audit"
 	"labpulse/internal/server/auth"
 	"labpulse/internal/server/devices"
@@ -25,6 +27,8 @@ type App struct {
 	Auth    *auth.Service
 	Devices *devices.Service
 	Ingest  *ingest.Service
+	Alerts  *alerts.Service
+	Outbox  *platform.Outbox
 	Handler chi.Router
 }
 
@@ -35,6 +39,11 @@ func (a *App) Run(ctx context.Context) {
 	wg.Go(func() { a.Devices.Run(ctx) })
 	wg.Go(func() { a.Devices.Watch(ctx) })
 	wg.Go(func() { a.Ingest.Run(ctx) })
+	wg.Go(func() { every(ctx, 10*time.Second, "missing computers", a.Alerts.EvaluatePresence) })
+	wg.Go(func() { every(ctx, time.Minute, "alerts", a.Alerts.EvaluateMeasures) })
+	wg.Go(func() { every(ctx, time.Hour, "disk forecasts", a.Alerts.EvaluateForecasts) })
+	wg.Go(func() { every(ctx, time.Second, "events", ignoreCount(a.Outbox.Deliver)) })
+	wg.Go(func() { every(ctx, time.Hour, "old events", a.Outbox.Clean) })
 	wg.Go(func() { every(ctx, time.Minute, "hourly summary", ignoreCount(a.Ingest.Summarise)) })
 	wg.Go(func() { every(ctx, time.Hour, "partitions", a.Ingest.Maintain) })
 	wg.Go(func() { every(ctx, time.Hour, "session cleaning", ignoreCount(a.Auth.CleanSessions)) })
@@ -65,8 +74,18 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 	if err != nil {
 		return nil, err
 	}
-	computers := devices.NewService(db, log, clock)
+	// Opening hours follow the legal time of Morocco. The database of time zones is
+	// inside the program: Morocco changed its rules in September 2026.
+	location, err := time.LoadLocation("Africa/Casablanca")
+	if err != nil {
+		return nil, err
+	}
+	computers := devices.NewService(db, log, clock, location)
 	metrics := ingest.NewService(db, clock)
+	outbox := platform.NewOutbox(db, clock)
+	watch := alerts.NewService(db, computers, metrics, outbox, log, clock)
+	computers.SetAlertSource(watch)
+	outbox.Handle(func(context.Context, platform.Event) error { computers.AnnounceAlerts(); return nil })
 
 	people := auth.NewHTTP(accounts, cfg.TrustProxy)
 	viewer := func(ctx context.Context) devices.Viewer {
@@ -104,6 +123,14 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 			View: view, Maintain: people.Require(auth.PermMaintain), Manage: people.Require(auth.PermManageRooms),
 			Viewer: viewer, StillAllowed: people.StillAllowed(auth.PermView),
 		}, devices.Address{PublicURL: cfg.PublicURL, CAURL: cfg.CAURL}).Routes(r)
+		alerts.NewHTTP(watch, alerts.Guard{
+			View: view, Handle: people.Require(auth.PermHandleAlerts), Manage: people.Require(auth.PermManageRooms),
+			Viewer: viewer, Name: func(ctx context.Context) string { return auth.CurrentUser(ctx).DisplayName },
+			PurchaseYear: func(ctx context.Context, id uuid.UUID) (*int, error) {
+				d, _, err := computers.Device(ctx, viewer(ctx), id)
+				return d.PurchaseYear, err
+			},
+		}).Routes(r)
 		metrics.StaffRoutes(r, ingest.Staff{View: view, Sees: func(ctx context.Context, id uuid.UUID) error {
 			return computers.Sees(ctx, viewer(ctx), id)
 		}})
@@ -111,7 +138,7 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 	agents := devices.NewHTTP(computers)
 	agents.Routes(r)
 	metrics.Routes(r, ingest.Agents{Require: agents.RequireAgent, DeviceID: devices.DeviceID})
-	return &App{Auth: accounts, Devices: computers, Ingest: metrics, Handler: r}, nil
+	return &App{Auth: accounts, Devices: computers, Ingest: metrics, Alerts: watch, Outbox: outbox, Handler: r}, nil
 }
 
 func recoverPanics(next http.Handler) http.Handler {

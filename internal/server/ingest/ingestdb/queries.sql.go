@@ -61,6 +61,39 @@ func (q *Queries) DiskHealthOf(ctx context.Context, deviceID uuid.UUID) ([]DiskH
 	return items, nil
 }
 
+const failingDisks = `-- name: FailingDisks :many
+SELECT h.device_id, h.model FROM disk_health h
+WHERE NOT h.passed AND NOT EXISTS (
+    SELECT 1 FROM metrics_minute m WHERE m.device_id = h.device_id AND m.minute > h.checked_at + interval '1 day')
+ORDER BY h.device_id, h.model
+`
+
+type FailingDisksRow struct {
+	DeviceID uuid.UUID
+	Model    string
+}
+
+// A disk not checked for a day, while the computer was on, has been removed.
+func (q *Queries) FailingDisks(ctx context.Context) ([]FailingDisksRow, error) {
+	rows, err := q.db.Query(ctx, failingDisks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FailingDisksRow
+	for rows.Next() {
+		var i FailingDisksRow
+		if err := rows.Scan(&i.DeviceID, &i.Model); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const latestVolumes = `-- name: LatestVolumes :many
 SELECT DISTINCT ON (v.volume) v.volume, v.minute, v.total_bytes, v.used_bytes FROM volume_daily v
 WHERE v.device_id = $1 AND v.minute > (SELECT max(l.minute) FROM volume_daily l WHERE l.device_id = $1) - interval '2 days'
@@ -100,6 +133,42 @@ func (q *Queries) LatestVolumes(ctx context.Context, deviceID uuid.UUID) ([]Late
 	return items, nil
 }
 
+const recentMinutes = `-- name: RecentMinutes :many
+SELECT device_id, minute, ram_avg, temp_avg FROM metrics_minute WHERE minute > $1 ORDER BY device_id, minute
+`
+
+type RecentMinutesRow struct {
+	DeviceID uuid.UUID
+	Minute   time.Time
+	RamAvg   *float32
+	TempAvg  *float32
+}
+
+func (q *Queries) RecentMinutes(ctx context.Context, since time.Time) ([]RecentMinutesRow, error) {
+	rows, err := q.db.Query(ctx, recentMinutes, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecentMinutesRow
+	for rows.Next() {
+		var i RecentMinutesRow
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.Minute,
+			&i.RamAvg,
+			&i.TempAvg,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const takePendingHours = `-- name: TakePendingHours :many
 DELETE FROM rollup_pending p USING (
     SELECT r.hour, r.device_id FROM rollup_pending r WHERE r.hour <= $1
@@ -124,6 +193,72 @@ func (q *Queries) TakePendingHours(ctx context.Context, arg TakePendingHoursPara
 	for rows.Next() {
 		var i RollupPending
 		if err := rows.Scan(&i.DeviceID, &i.Hour); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const temperatureHours = `-- name: TemperatureHours :many
+SELECT hour, temp_avg::real AS temp FROM metrics_hour
+WHERE device_id = $1 AND hour >= $2 AND temp_avg IS NOT NULL ORDER BY hour
+`
+
+type TemperatureHoursParams struct {
+	DeviceID uuid.UUID
+	Since    time.Time
+}
+
+type TemperatureHoursRow struct {
+	Hour time.Time
+	Temp float32
+}
+
+func (q *Queries) TemperatureHours(ctx context.Context, arg TemperatureHoursParams) ([]TemperatureHoursRow, error) {
+	rows, err := q.db.Query(ctx, temperatureHours, arg.DeviceID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TemperatureHoursRow
+	for rows.Next() {
+		var i TemperatureHoursRow
+		if err := rows.Scan(&i.Hour, &i.Temp); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const volumeDays = `-- name: VolumeDays :many
+SELECT device_id, volume, day, minute, total_bytes, used_bytes FROM volume_daily WHERE day >= $1 ORDER BY device_id, volume, day
+`
+
+func (q *Queries) VolumeDays(ctx context.Context, since pgtype.Date) ([]VolumeDaily, error) {
+	rows, err := q.db.Query(ctx, volumeDays, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []VolumeDaily
+	for rows.Next() {
+		var i VolumeDaily
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.Volume,
+			&i.Day,
+			&i.Minute,
+			&i.TotalBytes,
+			&i.UsedBytes,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

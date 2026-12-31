@@ -30,14 +30,26 @@ type Service struct {
 	clock    platform.Clock
 	presence *platform.Batcher[devicesdb.UpsertPresenceParams]
 	live     *hub
+	alerts   AlertSource
+	location *time.Location
 
 	// started and lastListened are used by decision D3: see connection.
 	started, lastListened time.Time
 }
 
+// AlertSource tells which computers have an open alert. Implemented by the alerts
+// module, which itself reads this one: hence SetAlertSource.
+type AlertSource interface {
+	AlertedDevices(ctx context.Context) (map[uuid.UUID]bool, error)
+}
+
+// SetAlertSource must be called before Run.
+func (s *Service) SetAlertSource(a AlertSource) { s.alerts = a }
+
 // NewService builds the service. Run must be started to accept heartbeats.
-func NewService(db *platform.DB, log AuditLog, clock platform.Clock) *Service {
-	s := &Service{db: db, repo: repository{db: db}, audit: log, clock: clock, live: newHub(), started: clock.Now()}
+// Opening hours are read in location.
+func NewService(db *platform.DB, log AuditLog, clock platform.Clock, location *time.Location) *Service {
+	s := &Service{location: location, db: db, repo: repository{db: db}, audit: log, clock: clock, live: newHub(), started: clock.Now()}
 	s.presence = platform.NewBatcher(25*time.Millisecond, 500, s.repo.savePresence)
 	return s
 }
@@ -195,10 +207,15 @@ func (s *Service) List(ctx context.Context) ([]Device, error) { return s.list(ct
 
 func (s *Service) list(ctx context.Context, only *uuid.UUID) ([]Device, error) {
 	list, goodbye, err := s.repo.list(ctx, only)
+	if err != nil {
+		return nil, err
+	}
+	alerted, err := s.alerts.AlertedDevices(ctx)
 	now := s.clock.Now()
 	for i := range list {
-		c := connection(now, s.started, s.lastListened, list[i].LastSeenAt, goodbye[i])
-		list[i].State = shown(c, list[i].Maintenance)
+		d := &list[i]
+		d.connection = connection(now, s.started, s.lastListened, d.LastSeenAt, goodbye[i])
+		d.State = shown(d.connection, d.Maintenance, alerted[d.ID])
 	}
 	return list, err
 }

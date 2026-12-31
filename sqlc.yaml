@@ -44,3 +44,11 @@ sql:
         <<: *gen
         package: ingestdb
         out: internal/server/ingest/ingestdb
+  - engine: postgresql
+    schema: migrations
+    queries: internal/server/alerts/queries.sql
+    gen:
+      go:
+        <<: *gen
+        package: alertsdb
+        out: internal/server/alerts/alertsdb

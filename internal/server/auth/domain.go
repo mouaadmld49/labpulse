@@ -42,12 +42,14 @@ const (
 	PermMaintain Permission = "devices.maintain"
 	// PermManageRooms allows changing rooms, plans and enrolment.
 	PermManageRooms Permission = "rooms.manage"
+	// PermHandleAlerts allows telling that an alert is being dealt with.
+	PermHandleAlerts Permission = "alerts.handle"
 )
 
 // rolePermissions is the only place where rights are granted.
 var rolePermissions = map[Role]map[Permission]bool{
-	RoleAdmin:      {PermManageUsers: true, PermView: true, PermMaintain: true, PermManageRooms: true},
-	RoleManager:    {PermView: true, PermMaintain: true},
+	RoleAdmin:      {PermManageUsers: true, PermView: true, PermMaintain: true, PermManageRooms: true, PermHandleAlerts: true},
+	RoleManager:    {PermView: true, PermMaintain: true, PermHandleAlerts: true},
 	RoleTechnician: {PermView: true, PermMaintain: true},
 	RoleDirection:  {PermView: true},
 }
