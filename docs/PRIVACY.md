@@ -21,6 +21,7 @@ Un test automatique (`internal/protocol/protocol_test.go`) compare chaque champ 
 | Empreinte SHA-256 de chaque composant | Repérer un changement sans envoyer le numéro de série | Tant que le poste est enregistré |
 | Heure du poste, version de l'agent, Windows ou Linux | Corriger les dates, gérer les mises à jour | Dernière valeur, ou tant que le poste est enregistré |
 | Annonce d'arrêt ou de veille | Distinguer un arrêt normal d'une panne | Dernière valeur seulement |
+| Alertes, incidents et année d'achat | Suivre les pannes de chaque poste | Tant que le poste est enregistré ; **durée à confirmer avec le juriste** |
 
 ## Comptes du personnel
 

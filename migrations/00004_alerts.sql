@@ -77,12 +77,8 @@ CREATE TABLE outbox (
 );
 CREATE INDEX outbox_waiting_idx ON outbox (id) WHERE sent_at IS NULL;
 
--- The alert engine reads the last minutes of every computer. Rows arrive in
--- order of time, so this index stays tiny.
-CREATE INDEX metrics_minute_time_idx ON metrics_minute USING brin (minute) WITH (pages_per_range = 16);
 
 -- +goose Down
-DROP INDEX metrics_minute_time_idx;
 DROP TABLE outbox, incident_devices, incidents, alerts, alert_rules, hardware_baselines;
 ALTER TABLE devices DROP COLUMN purchase_year;
 ALTER TABLE rooms DROP COLUMN opening_hours;

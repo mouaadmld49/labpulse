@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 3 terminée côté développement, en attente d'accord avant la phase 4**. Essais sur un vrai PC à faire.
+État : **phase 4 terminée côté développement, en attente d'accord avant la phase 5**. Essais sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -35,6 +35,13 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 
 - **D23. Carte.** Les alertes, l'historique des pannes, le score et les tickets n'apparaissent pas encore : ils viennent avec les phases 4 et 5.
 - **D24. Remplacement.** Un PC réinstallé ou remplacé reprend le code et la place de l'ancien. L'ancien est retiré, son historique est conservé.
+
+- **D25. Heures d'ouverture.** Lundi à samedi, de 8 h à 18 h, modifiable par salle. Seul un poste perdu **pendant** ces heures donne une alerte. Un poste éteint au disjoncteur la nuit n'alerte donc pas le matin ; il reste visible sur la carte.
+- **D26. Serveur arrêté.** Un poste perdu pendant un arrêt du serveur ne donne pas d'alerte : il a pu être éteint normalement.
+- **D27. Une cause, une alerte.** Pas d'alerte « température inhabituelle » si l'alerte « trop chaud » est ouverte, ni de prévision si le disque est déjà plein.
+- **D28. Fin d'un incident de salle.** Quand tous les postes sont revenus, ou 5 min après le retour de la plupart. Les postes toujours absents ont alors chacun leur alerte.
+- **D29. Composant changé.** La première liste de matériel reçue sert de référence. Un second inventaire, 10 min après chaque démarrage, confirme un changement. La table `hardware_changes` n'est pas créée : les alertes gardent déjà cet historique.
+- **D30. Réglages fixes.** Les 5 postes et 60 % d'un incident, et l'écart de 3,5 de la température inhabituelle, ne sont pas réglables à l'écran : ils sont difficiles à expliquer et rarement utiles à changer.
 
 ### Agent
 - **D8. Horloge fausse.** L'agent apprend l'écart avec le serveur et fixe une seule fois l'heure de chaque résumé avant la mise en file. La clé `(device_id, minute)` reste ainsi identique à chaque nouvel envoi.
@@ -115,13 +122,13 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 - [ ] **[Toi] Fin :** même essai avec un vrai PC débranché
 
 ### Phase 4. Alertes
-- [ ] Seuils avec hystérésis (7.3) et tests de propriétés
-- [ ] Température anormale (7.4), disque plein (7.5), SMART (D6)
-- [ ] Changement de matériel (7.6), incidents de salle (7.7)
-- [ ] Score expliqué (7.8), sauf critère des pannes
-- [ ] Heures d'ouverture, seuils par salle, `outbox`
-- [ ] Écran des alertes
-- [ ] **Fin :** chaque scénario crée la bonne alerte, une seule fois
+- [x] Seuils avec hystérésis (7.3) et tests de propriétés
+- [x] Température anormale (7.4), disque plein (7.5), SMART (D6)
+- [x] Changement de matériel (7.6), incidents de salle (7.7)
+- [x] Score expliqué (7.8), sauf critère des pannes
+- [x] Heures d'ouverture, seuils par salle, `outbox`
+- [x] Écran des alertes
+- [x] **Fin :** chaque scénario crée la bonne alerte, une seule fois (100 faux postes, 18 min : 5 alertes et 1 incident attendus, aucun de trop)
 
 ### Phase 5. QR code et tickets
 - [ ] Page mobile sous 100 Ko, port HTTP séparé, limite de débit

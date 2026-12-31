@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -33,6 +34,9 @@ func WriteProblem(w http.ResponseWriter, status int, code, detail string) {
 
 // WriteInternalError logs err and sends an error that reveals nothing about it.
 func WriteInternalError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+		return // the browser left the page: nobody to answer, nothing to repair
+	}
 	slog.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 	WriteProblem(w, http.StatusInternalServerError, "internal", "")
 }
