@@ -48,11 +48,16 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 // ReadJSON decodes a small JSON body. It answers the request itself and returns
 // false when the body is not acceptable.
 func ReadJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	return ReadJSONLimit(w, r, dst, 64<<10)
+}
+
+// ReadJSONLimit is ReadJSON with another size limit.
+func ReadJSONLimit(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64) bool {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		WriteProblem(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "expected application/json")
 		return false
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBytes))
 	dec.DisallowUnknownFields()
 	err := dec.Decode(dst)
 	if err == nil {

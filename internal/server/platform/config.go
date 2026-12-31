@@ -17,6 +17,11 @@ type Config struct {
 	// TrustProxy reads the client address from X-Forwarded-For. Only safe when
 	// the server can be reached solely through Caddy.
 	TrustProxy bool
+	// PublicURL is the address that agents use. Only printed in instructions.
+	PublicURL string
+	// CAURL is where Caddy gives its own certificate authority. Empty when the
+	// certificate comes from a public authority.
+	CAURL string
 }
 
 // LoadConfig reads and checks the configuration.
@@ -25,6 +30,8 @@ func LoadConfig() (Config, error) {
 		DatabaseURL: os.Getenv("LABPULSE_DATABASE_URL"),
 		ListenAddr:  os.Getenv("LABPULSE_LISTEN"),
 		TrustProxy:  strings.EqualFold(os.Getenv("LABPULSE_TRUST_PROXY"), "true"),
+		PublicURL:   os.Getenv("LABPULSE_PUBLIC_URL"),
+		CAURL:       os.Getenv("LABPULSE_CA_URL"),
 	}
 	if c.ListenAddr == "" {
 		c.ListenAddr = "127.0.0.1:8080"

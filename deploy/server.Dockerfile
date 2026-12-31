@@ -5,11 +5,22 @@ RUN go mod download
 COPY cmd cmd
 COPY internal internal
 COPY migrations migrations
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server ./cmd/server
+ENV CGO_ENABLED=0
+RUN go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/simulator
+RUN GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /agents/windows/labpulse-agent.exe ./cmd/agent
+RUN GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /agents/linux/labpulse-agent ./cmd/agent
+
+# `make agent` copies these programs to bin/.
+FROM scratch AS agents
+COPY --from=build /agents /
+
+FROM scratch AS simulator
+COPY --from=build /out/simulator /simulator
+ENTRYPOINT ["/simulator"]
 
 # Empty image: only the program, no shell.
-FROM scratch
-COPY --from=build /server /server
+FROM scratch AS server
+COPY --from=build /out/server /server
 USER 65532:65532
 ENTRYPOINT ["/server"]
 CMD ["serve"]

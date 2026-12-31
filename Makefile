@@ -3,7 +3,7 @@ SQLC = go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.32.0
 GOLANGCI = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 GOVULNCHECK = go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
-.PHONY: help dev admin stop logs test e2e lint audit generate build
+.PHONY: help dev admin room agent key devices revoke simulate stop logs test e2e lint audit generate build
 
 help: ## Affiche cette aide
 	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -16,8 +16,33 @@ dev: ## Lance la base, le serveur et l'interface
 admin: ## Crée un administrateur : make admin email=... name="..."
 	$(COMPOSE) exec server /server create-admin -email "$(email)" -name "$(name)"
 
+room: ## Crée une salle : make room code=S1 name="Salle 1"
+	$(COMPOSE) exec server /server add-room -code "$(code)" -name "$(name)"
+
+agent: ## Fabrique l'agent Windows et Linux dans bin/ (Docker suffit)
+	docker build $(BUILD_EXTRA) -f deploy/server.Dockerfile --target agents --output bin .
+
+uses ?= 1
+key: ## Donne une clé d'installation : make key uses=30
+	@$(COMPOSE) exec server /server enroll-token -uses $(uses)
+
+devices: ## Affiche les postes et leur dernier contact
+	@$(COMPOSE) exec server /server devices
+
+revoke: ## Refuse un poste volé ou copié : make revoke code=S1-PC07
+	@$(COMPOSE) exec server /server revoke -code "$(code)"
+
+n ?= 100
+scenario ?= normal
+duration ?= 0
+simulate: ## Lance de faux postes : make simulate n=100 scenario=all duration=10m
+	@$(COMPOSE) --profile simulator build simulator
+	@KEY=$$($(COMPOSE) exec -T server /server enroll-token -uses $(n) -quiet) && \
+	$(COMPOSE) --profile simulator run --rm simulator -server https://localhost -key "$$KEY" \
+		-state /state -devices $(n) -scenario $(scenario) -duration $(duration)
+
 stop: ## Arrête tout, sans effacer les données
-	$(COMPOSE) down
+	$(COMPOSE) --profile simulator down
 
 logs: ## Affiche les journaux
 	$(COMPOSE) logs --follow --tail 100
@@ -45,6 +70,9 @@ generate: web/node_modules ## Régénère le code SQL et le client de l'API
 	$(SQLC) generate
 	cd web && npm run generate
 
-build: ## Compile pour Linux et Windows dans bin/
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o bin/linux/ ./cmd/...
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o bin/windows/ ./cmd/...
+build: ## Compile tout pour Linux et Windows dans bin/
+	for os in linux windows; do \
+		ext=$$([ $$os = windows ] && echo .exe); \
+		CGO_ENABLED=0 GOOS=$$os GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/$$os/ ./cmd/server ./cmd/simulator && \
+		CGO_ENABLED=0 GOOS=$$os GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/$$os/labpulse-agent$$ext ./cmd/agent || exit 1; \
+	done

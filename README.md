@@ -2,7 +2,7 @@
 
 Surveillance et maintenance des salles informatiques, sur le réseau local et sans Internet.
 
-Aujourd'hui (phase 1) : connexion, double authentification et gestion des comptes, en français et en arabe. La surveillance des postes arrive en phase 2. Voir [docs/PLAN.md](docs/PLAN.md).
+Aujourd'hui (phase 2) : comptes et connexion, agent pour Windows et Linux, enregistrement des mesures. Les postes se voient avec `make devices` ; la carte des salles arrive en phase 3. Voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Essayer sur ton ordinateur
 
@@ -35,6 +35,52 @@ make stop
 ```
 
 Le fichier `.env` contient les secrets. Garde-le : sans lui, les données ne sont plus utilisables.
+
+## Surveiller un vrai PC Windows
+
+Cet essai surveille l'ordinateur où LabPulse est installé. Fabrique l'agent, puis copie-le dans tes téléchargements Windows (remplace `TON_NOM`) :
+
+```bash
+make agent
+```
+
+```bash
+cp bin/windows/labpulse-agent.exe /mnt/c/Users/TON_NOM/Downloads/
+```
+
+Demande une clé d'installation :
+
+```bash
+make key
+```
+
+Ouvre PowerShell **en tant qu'administrateur**, va dans le dossier, puis colle la commande `install` affichée par `make key` :
+
+```powershell
+cd $HOME\Downloads
+```
+
+Windows peut avertir que le programme est inconnu : il n'est pas encore signé. Après 10 secondes, le poste apparaît :
+
+```bash
+make devices
+```
+
+Pour tout enlever, dans le même PowerShell :
+
+```powershell
+.\labpulse-agent.exe uninstall
+```
+
+Pour surveiller un **autre** PC, le serveur doit être joignable par le réseau : ce sera traité dans `INSTALL.md`, en phase 7.
+
+## Essayer avec de faux postes
+
+```bash
+make simulate n=100 scenario=all duration=5m
+```
+
+Scénarios : `normal`, `overheat` (surchauffe), `disk-full` (disque qui se remplit), `smart-failure` (disque en panne), `room-outage` (coupure de la salle 1 puis retour), `wrong-clock` (horloge fausse), `all`.
 
 ## Compte bloqué
 

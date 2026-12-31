@@ -2,9 +2,26 @@
 	admin off
 	# Without a domain name, Caddy signs its own certificate.
 	skip_install_trust
+	# Agents that connect to an IP address do not announce a name.
+	default_sni {$LABPULSE_HOST}
 }
 
-https://{$LABPULSE_HOST} {
+# Its own authority, given to the agents. Only this file: the private key is next to it.
+(authority) {
+	handle /ca.crt {
+		root /data/caddy/pki/authorities/local
+		rewrite /root.crt
+		file_server
+	}
+}
+
+# Private port, used by the server to put the authority's fingerprint in the keys.
+http://web:2080 {
+	import authority
+}
+
+https://localhost, https://{$LABPULSE_HOST} {
+	import authority
 	tls internal
 	encode zstd gzip
 

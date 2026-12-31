@@ -34,6 +34,7 @@ Avancement et décisions : `docs/PLAN.md`. Le lire avant de commencer une tâche
 ## Conventions
 - Code et commentaires en anglais. Documentation utilisateur en français.
 - UUID v7, `timestamptz` en UTC. Horaires des salles évalués en `Africa/Casablanca`.
+- Nouveau champ envoyé par l'agent : décision de vie privée. Mettre à jour la liste de `protocol_test.go` et `docs/PRIVACY.md`.
 - Mesure absente : `NULL`, affichée « non disponible », jamais 0.
 - Erreurs HTTP au format RFC 9457. Pagination par curseur.
 - Interface : textes dans `web/src/i18n` (fr et ar), propriétés CSS logiques (`ms-`, `pe-`, pas `ml-`, `pr-`). Quatre situations par écran : chargement, vide, erreur, données.
@@ -47,4 +48,5 @@ Avancement et décisions : `docs/PLAN.md`. Le lire avant de commencer une tâche
 - `make lint` : format et analyse
 - `make generate` : après un changement de `queries.sql`, des migrations ou de `api/openapi.yaml`
 - `make build` : programmes Linux et Windows dans `bin/`
-- `make simulate` : faux postes (arrive en phase 2)
+- `make agent`, `make key`, `make devices` : fabriquer l'agent, donner une clé d'installation, voir les postes
+- `make simulate n=100 scenario=all duration=10m` : faux postes. Scénarios dans `cmd/simulator`

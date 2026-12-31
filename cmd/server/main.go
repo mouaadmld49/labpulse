@@ -27,6 +27,10 @@ const usage = `Usage:
   server serve                                  start the server
   server create-admin -email E -name N          create an administrator
   server reset-totp -email E                    remove the second factor of an account
+  server add-room -code S1 -name "Salle 1"      create a room
+  server enroll-token [-uses N]                 let N computers join during 24 hours
+  server devices                                list the computers
+  server revoke -code C                         refuse a computer from now on
   server healthcheck                            check a running server`
 
 func main() {
@@ -47,6 +51,9 @@ func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	email := flags.String("email", "", "email address")
 	name := flags.String("name", "", "display name")
+	code := flags.String("code", "", "room or device code")
+	uses := flags.Int("uses", 1, "number of computers")
+	quiet := flags.Bool("quiet", false, "print only the key")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -97,6 +104,22 @@ func run(ctx context.Context, args []string) error {
 		}
 		fmt.Println("Double authentification supprimée. Elle sera redemandée à la prochaine connexion d'un administrateur.")
 		return nil
+	case "add-room":
+		if err := app.Devices.AddRoom(ctx, *code, *name); err != nil {
+			return err
+		}
+		fmt.Println("Salle créée.")
+		return nil
+	case "enroll-token":
+		return enrollToken(ctx, cfg, app, *uses, *quiet)
+	case "devices":
+		return listDevices(ctx, app)
+	case "revoke":
+		if err := app.Devices.Revoke(ctx, *code); err != nil {
+			return err
+		}
+		fmt.Println("Poste refusé. Pour le remettre en service, réinstalle l'agent avec une nouvelle clé.")
+		return nil
 	default:
 		return errors.New("unknown command\n" + usage)
 	}
@@ -108,18 +131,14 @@ func serve(ctx context.Context, cfg platform.Config, app *server.App) error {
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute,
 	}
-	go func() {
-		for {
-			if _, err := app.Auth.CleanSessions(ctx); err != nil && ctx.Err() == nil {
-				slog.Error("session cleaning", "error", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(time.Hour):
-			}
-		}
-	}()
+	// Partitions must exist before the first measure arrives.
+	if err := app.Ingest.Maintain(ctx); err != nil {
+		return fmt.Errorf("partitions: %w", err)
+	}
+	workCtx, stopWork := context.WithCancel(context.WithoutCancel(ctx))
+	workDone := make(chan struct{})
+	go func() { app.Run(workCtx); close(workDone) }()
+	defer func() { stopWork(); <-workDone }()
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
 	slog.Info("server started", "address", cfg.ListenAddr)
