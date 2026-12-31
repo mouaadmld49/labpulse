@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"labpulse/internal/server/audit"
 	"labpulse/internal/server/auth"
@@ -32,6 +33,7 @@ type App struct {
 func (a *App) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	wg.Go(func() { a.Devices.Run(ctx) })
+	wg.Go(func() { a.Devices.Watch(ctx) })
 	wg.Go(func() { a.Ingest.Run(ctx) })
 	wg.Go(func() { every(ctx, time.Minute, "hourly summary", ignoreCount(a.Ingest.Summarise)) })
 	wg.Go(func() { every(ctx, time.Hour, "partitions", a.Ingest.Maintain) })
@@ -66,6 +68,13 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 	computers := devices.NewService(db, log, clock)
 	metrics := ingest.NewService(db, clock)
 
+	people := auth.NewHTTP(accounts, cfg.TrustProxy)
+	viewer := func(ctx context.Context) devices.Viewer {
+		u := auth.CurrentUser(ctx)
+		return devices.Viewer{ID: u.ID, AllRooms: u.Role.SeesAllRooms()}
+	}
+	view := people.Require(auth.PermView)
+
 	r := chi.NewRouter()
 	r.Use(recoverPanics)
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
@@ -90,7 +99,14 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 			platform.WriteProblem(w, http.StatusForbidden, "cross_origin", "")
 		}))
 		r.Use(csrf.Handler)
-		auth.NewHTTP(accounts, cfg.TrustProxy).Routes(r)
+		people.Routes(r)
+		devices.NewStaffHTTP(computers, devices.Guard{
+			View: view, Maintain: people.Require(auth.PermMaintain), Manage: people.Require(auth.PermManageRooms),
+			Viewer: viewer, StillAllowed: people.StillAllowed(auth.PermView),
+		}, devices.Address{PublicURL: cfg.PublicURL, CAURL: cfg.CAURL}).Routes(r)
+		metrics.StaffRoutes(r, ingest.Staff{View: view, Sees: func(ctx context.Context, id uuid.UUID) error {
+			return computers.Sees(ctx, viewer(ctx), id)
+		}})
 	})
 	agents := devices.NewHTTP(computers)
 	agents.Routes(r)

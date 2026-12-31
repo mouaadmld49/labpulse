@@ -2,32 +2,19 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/pem"
-	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"text/tabwriter"
 	"time"
 
-	"labpulse/internal/protocol"
 	"labpulse/internal/server"
+	"labpulse/internal/server/devices"
 	"labpulse/internal/server/platform"
 )
 
 func enrollToken(ctx context.Context, cfg platform.Config, app *server.App, uses int, quiet bool) error {
-	key := protocol.EnrollmentKey{}
-	if cfg.CAURL != "" {
-		var err error
-		if key.CAFingerprint, err = caFingerprint(ctx, cfg.CAURL); err != nil {
-			return fmt.Errorf("certificate authority: %w", err)
-		}
-	}
-	var err error
-	if key.Token, err = app.Devices.CreateToken(ctx, uses); err != nil {
+	key, err := app.Devices.EnrollmentKey(ctx, nil, devices.Address{PublicURL: cfg.PublicURL, CAURL: cfg.CAURL}, uses)
+	if err != nil {
 		return err
 	}
 	if quiet {
@@ -49,32 +36,6 @@ sudo ./labpulse-agent install -server %s -key %s
 Pour donner tout de suite son code au poste, ajoute par exemple : -code S1-PC07
 `, uses, key, cfg.PublicURL, key, cfg.PublicURL, key)
 	return nil
-}
-
-// caFingerprint reads the authority over the private container network. Its
-// SHA-256 then travels in the enrolment key, which the technician carries.
-func caFingerprint(ctx context.Context, url string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = res.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(res.Body, 64<<10))
-	if err != nil {
-		return "", err
-	}
-	block, _ := pem.Decode(body)
-	if res.StatusCode != http.StatusOK || block == nil {
-		return "", errors.New("no certificate at " + url)
-	}
-	sum := sha256.Sum256(block.Bytes)
-	return base64.RawURLEncoding.EncodeToString(sum[:]), nil
 }
 
 func listDevices(ctx context.Context, app *server.App) error {

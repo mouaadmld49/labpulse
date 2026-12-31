@@ -29,34 +29,31 @@ type Service struct {
 	audit    AuditLog
 	clock    platform.Clock
 	presence *platform.Batcher[devicesdb.UpsertPresenceParams]
+	live     *hub
+
+	// started and lastListened are used by decision D3: see connection.
+	started, lastListened time.Time
 }
 
 // NewService builds the service. Run must be started to accept heartbeats.
 func NewService(db *platform.DB, log AuditLog, clock platform.Clock) *Service {
-	s := &Service{db: db, repo: repository{db: db}, audit: log, clock: clock}
+	s := &Service{db: db, repo: repository{db: db}, audit: log, clock: clock, live: newHub(), started: clock.Now()}
 	s.presence = platform.NewBatcher(25*time.Millisecond, 500, s.repo.savePresence)
 	return s
+}
+
+// Start remembers when the server last heard an agent, before new ones arrive.
+func (s *Service) Start(ctx context.Context) (err error) {
+	s.started = s.clock.Now()
+	s.lastListened, err = s.repo.lastContact(ctx)
+	return err
 }
 
 // Run writes heartbeats until ctx ends.
 func (s *Service) Run(ctx context.Context) { s.presence.Run(ctx) }
 
-// AddRoom creates a room.
-func (s *Service) AddRoom(ctx context.Context, code, name string) error {
-	code, name = strings.ToUpper(strings.TrimSpace(code)), strings.TrimSpace(name)
-	if !roomPattern.MatchString(code) || !validText(name, 1, 100) {
-		return ErrInvalidRoom
-	}
-	return s.db.InTx(ctx, func(ctx context.Context) error {
-		if err := s.repo.insertRoom(ctx, code, name, s.clock.Now()); err != nil {
-			return err
-		}
-		return s.audit.Record(ctx, audit.Entry{Action: "room.created", TargetType: "room", TargetID: code})
-	})
-}
-
 // CreateToken returns an enrolment token, valid 24 hours for a number of computers.
-func (s *Service) CreateToken(ctx context.Context, uses int) (string, error) {
+func (s *Service) CreateToken(ctx context.Context, actor *uuid.UUID, uses int) (string, error) {
 	if uses < 1 || uses > 10000 {
 		return "", ErrInvalidUses
 	}
@@ -70,7 +67,7 @@ func (s *Service) CreateToken(ctx context.Context, uses int) (string, error) {
 			return err
 		}
 		return s.audit.Record(ctx, audit.Entry{
-			Action: "enrollment_token.created", TargetType: "enrollment_token", TargetID: id.String(),
+			Actor: actor, Action: "enrollment_token.created", TargetType: "enrollment_token", TargetID: id.String(),
 			Details: map[string]any{"uses": uses},
 		})
 	})
@@ -101,8 +98,19 @@ func (s *Service) Enroll(ctx context.Context, in protocol.EnrollRequest) (protoc
 		if !ok {
 			return ErrInvalidToken
 		}
-		if out.ShortCode, out.CodeAccepted, err = s.repo.insertDevice(ctx, ids[0], code, room, in.OS, now); err != nil {
+		var roomID *uuid.UUID
+		if room != "" {
+			if roomID, err = s.repo.roomIDByCode(ctx, room); err != nil {
+				return err
+			}
+		}
+		if out.ShortCode, out.CodeAccepted, err = s.repo.insertDevice(ctx, ids[0], code, roomID, in.OS, now); err != nil {
 			return err
+		}
+		if roomID != nil && out.CodeAccepted {
+			if err := s.seatEveryone(ctx, *roomID); err != nil {
+				return err
+			}
 		}
 		if err := s.repo.insertCredential(ctx, ids[1], ids[0], hash(out.Secret), now); err != nil {
 			return err
@@ -182,8 +190,18 @@ func (s *Service) Revoke(ctx context.Context, code string) error {
 	})
 }
 
-// List returns every computer.
-func (s *Service) List(ctx context.Context) ([]Device, error) { return s.repo.list(ctx) }
+// List returns every computer in use, with its state.
+func (s *Service) List(ctx context.Context) ([]Device, error) { return s.list(ctx, nil) }
+
+func (s *Service) list(ctx context.Context, only *uuid.UUID) ([]Device, error) {
+	list, goodbye, err := s.repo.list(ctx, only)
+	now := s.clock.Now()
+	for i := range list {
+		c := connection(now, s.started, s.lastListened, list[i].LastSeenAt, goodbye[i])
+		list[i].State = shown(c, list[i].Maintenance)
+	}
+	return list, err
+}
 
 func newSecret() string {
 	b := make([]byte, 32)

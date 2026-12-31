@@ -23,7 +23,11 @@ var (
 	ErrInvalidUses    = errors.New("the number of uses must be 1 to 10000")
 	ErrInvalidMessage = errors.New("invalid message")
 	ErrUnauthorized   = errors.New("unknown or revoked agent")
-	ErrNotFound       = errors.New("device not found")
+	ErrNotFound       = errors.New("not found")
+	ErrNoSuchRoom     = errors.New("no room has this code")
+	ErrCodeTaken      = errors.New("device code already used")
+	ErrRoomNotEmpty   = errors.New("the room still has computers")
+	ErrInvalidLayout  = errors.New("two computers on one seat, or a seat outside the plan")
 )
 
 // TokenLifetime is how long an enrolment token can be used.
@@ -48,6 +52,91 @@ type Device struct {
 	ClockOffset    time.Duration
 	DuplicateSince *time.Time
 	GoodbyeReason  string
+	EnrolledAt     time.Time
+	Room           *uuid.UUID
+	Seat           *Seat
+	Maintenance    bool
+	State          State
+}
+
+// Seat is a position on the plan, from 0.
+type Seat struct{ X, Y int }
+
+// Room is a room with its plan, the front of the room at the top.
+type Room struct {
+	ID            uuid.UUID
+	Code, Name    string
+	Columns, Rows int
+}
+
+// Viewer is the person asking. A technician only sees some rooms.
+type Viewer struct {
+	ID       uuid.UUID
+	AllRooms bool
+}
+
+// State is the only state shown for a computer.
+type State string
+
+// States, from the most to the least important (decision D1).
+const (
+	StateMaintenance State = "maintenance"
+	StateUnreachable State = "unreachable"
+	StateAlert       State = "alert"
+	StateOff         State = "off"
+	StateOnline      State = "online"
+)
+
+const (
+	// silence is how long a computer may say nothing before it is missed.
+	silence = 30 * time.Second
+	// startGrace is the time left to agents to come back after a server start.
+	startGrace = 2 * time.Minute
+)
+
+// connection tells whether a computer is on, off or missing.
+//
+// The server may have been stopped: until startGrace is over, a computer that was
+// talking when the server last listened keeps that state (decision D3).
+func connection(now, started, lastListened time.Time, seen *time.Time, goodbye bool) State {
+	switch {
+	case seen == nil:
+		return StateUnreachable
+	case goodbye:
+		return StateOff
+	case now.Sub(*seen) < silence:
+		return StateOnline
+	case now.Sub(started) < startGrace && seen.Before(started) && lastListened.Sub(*seen) < silence:
+		return StateOnline
+	default:
+		return StateUnreachable
+	}
+}
+
+// shown applies the priorities of decision D1. Alerts arrive in phase 4.
+func shown(connection State, maintenance bool) State {
+	if maintenance {
+		return StateMaintenance
+	}
+	return connection
+}
+
+const maxSide = 20
+
+func validPlan(columns, rows int) bool {
+	return columns >= 1 && columns <= maxSide && rows >= 1 && rows <= maxSide
+}
+
+// freeSeat returns the first empty seat, row by row, or nil when the room is full.
+func freeSeat(columns, rows int, taken map[Seat]bool) *Seat {
+	for y := range rows {
+		for x := range columns {
+			if s := (Seat{x, y}); !taken[s] {
+				return &s
+			}
+		}
+	}
+	return nil
 }
 
 // parseCode returns the device code and its room part. Empty means no code.

@@ -20,6 +20,7 @@ import (
 
 	"labpulse/internal/server"
 	"labpulse/internal/server/auth"
+	"labpulse/internal/server/devices"
 	"labpulse/internal/server/platform"
 )
 
@@ -53,6 +54,8 @@ func run(ctx context.Context, args []string) error {
 	name := flags.String("name", "", "display name")
 	code := flags.String("code", "", "room or device code")
 	uses := flags.Int("uses", 1, "number of computers")
+	columns := flags.Int("columns", 6, "seats per row")
+	rows := flags.Int("rows", 5, "number of rows")
 	quiet := flags.Bool("quiet", false, "print only the key")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
@@ -105,7 +108,7 @@ func run(ctx context.Context, args []string) error {
 		fmt.Println("Double authentification supprimée. Elle sera redemandée à la prochaine connexion d'un administrateur.")
 		return nil
 	case "add-room":
-		if err := app.Devices.AddRoom(ctx, *code, *name); err != nil {
+		if _, err := app.Devices.AddRoom(ctx, nil, devices.Room{Code: *code, Name: *name, Columns: *columns, Rows: *rows}); err != nil {
 			return err
 		}
 		fmt.Println("Salle créée.")
@@ -135,10 +138,14 @@ func serve(ctx context.Context, cfg platform.Config, app *server.App) error {
 	if err := app.Ingest.Maintain(ctx); err != nil {
 		return fmt.Errorf("partitions: %w", err)
 	}
+	if err := app.Devices.Start(ctx); err != nil {
+		return err
+	}
 	workCtx, stopWork := context.WithCancel(context.WithoutCancel(ctx))
 	workDone := make(chan struct{})
 	go func() { app.Run(workCtx); close(workDone) }()
 	defer func() { stopWork(); <-workDone }()
+	srv.RegisterOnShutdown(app.Devices.CloseStreams)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
 	slog.Info("server started", "address", cfg.ListenAddr)

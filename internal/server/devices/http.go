@@ -105,19 +105,34 @@ func (h *HTTP) empty(w http.ResponseWriter, r *http.Request, err error) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *HTTP) fail(w http.ResponseWriter, r *http.Request, err error) {
-	switch {
-	case errors.Is(err, ErrUnauthorized):
-		platform.WriteProblem(w, http.StatusUnauthorized, "unknown_agent", "")
-	case errors.Is(err, ErrInvalidToken):
-		platform.WriteProblem(w, http.StatusForbidden, "invalid_token", "")
-	case errors.Is(err, ErrInvalidCode):
-		platform.WriteProblem(w, http.StatusUnprocessableEntity, "invalid_code", "")
-	case errors.Is(err, ErrInvalidMessage):
-		platform.WriteProblem(w, http.StatusUnprocessableEntity, "invalid_message", "")
-	case errors.Is(err, platform.ErrStopped):
-		platform.WriteProblem(w, http.StatusServiceUnavailable, "stopping", "")
-	default:
-		platform.WriteInternalError(w, r, err)
+func (h *HTTP) fail(w http.ResponseWriter, r *http.Request, err error) { writeError(w, r, err) }
+
+var problems = []struct {
+	err    error
+	status int
+	code   string
+}{
+	{ErrUnauthorized, http.StatusUnauthorized, "unknown_agent"},
+	{ErrInvalidToken, http.StatusForbidden, "invalid_token"},
+	{ErrInvalidCode, http.StatusUnprocessableEntity, "invalid_device_code"},
+	{ErrInvalidMessage, http.StatusUnprocessableEntity, "invalid_message"},
+	{ErrInvalidRoom, http.StatusUnprocessableEntity, "invalid_room"},
+	{ErrInvalidLayout, http.StatusUnprocessableEntity, "invalid_layout"},
+	{ErrInvalidUses, http.StatusUnprocessableEntity, "invalid_uses"},
+	{ErrRoomTaken, http.StatusConflict, "room_taken"},
+	{ErrRoomNotEmpty, http.StatusConflict, "room_not_empty"},
+	{ErrCodeTaken, http.StatusConflict, "code_taken"},
+	{ErrNoSuchRoom, http.StatusNotFound, "no_such_room"},
+	{ErrNotFound, http.StatusNotFound, "not_found"},
+	{platform.ErrStopped, http.StatusServiceUnavailable, "stopping"},
+}
+
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
+	for _, p := range problems {
+		if errors.Is(err, p.err) {
+			platform.WriteProblem(w, p.status, p.code, "")
+			return
+		}
 	}
+	platform.WriteInternalError(w, r, err)
 }

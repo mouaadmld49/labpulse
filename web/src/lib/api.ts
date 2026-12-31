@@ -3,6 +3,11 @@ import type { components, paths } from "./api.gen";
 
 export type User = components["schemas"]["User"];
 export type Role = components["schemas"]["Role"];
+export type Device = components["schemas"]["Device"];
+export type DeviceDetail = components["schemas"]["DeviceDetail"];
+export type DeviceState = components["schemas"]["DeviceState"];
+export type HistoryPoint = components["schemas"]["HistoryPoint"];
+export type Room = components["schemas"]["Room"];
 export type Session = components["schemas"]["Session"];
 
 export const roles: readonly Role[] = ["admin", "manager", "technician", "direction"];

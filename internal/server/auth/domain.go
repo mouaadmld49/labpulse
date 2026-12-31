@@ -31,16 +31,29 @@ const (
 // Permission is what a route asks for.
 type Permission string
 
-// PermManageUsers allows listing, creating and changing accounts.
-const PermManageUsers Permission = "users.manage"
+// Permissions.
+const (
+	// PermManageUsers allows listing, creating and changing accounts.
+	PermManageUsers Permission = "users.manage"
+	// PermView allows seeing rooms and computers. A technician sees only the
+	// rooms given to them.
+	PermView Permission = "rooms.view"
+	// PermMaintain allows marking a computer as being repaired.
+	PermMaintain Permission = "devices.maintain"
+	// PermManageRooms allows changing rooms, plans and enrolment.
+	PermManageRooms Permission = "rooms.manage"
+)
 
 // rolePermissions is the only place where rights are granted.
 var rolePermissions = map[Role]map[Permission]bool{
-	RoleAdmin:      {PermManageUsers: true},
-	RoleManager:    {},
-	RoleTechnician: {},
-	RoleDirection:  {},
+	RoleAdmin:      {PermManageUsers: true, PermView: true, PermMaintain: true, PermManageRooms: true},
+	RoleManager:    {PermView: true, PermMaintain: true},
+	RoleTechnician: {PermView: true, PermMaintain: true},
+	RoleDirection:  {PermView: true},
 }
+
+// SeesAllRooms tells whether r is not limited to some rooms.
+func (r Role) SeesAllRooms() bool { return r != RoleTechnician }
 
 // Valid tells whether r is a known role.
 func (r Role) Valid() bool { _, ok := rolePermissions[r]; return ok }
@@ -54,6 +67,7 @@ func (r Role) RequiresTOTP() bool { return r == RoleAdmin }
 // Domain errors.
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrWrongPassword      = errors.New("wrong current password")
 	ErrInvalidCode        = errors.New("invalid code")
 	ErrTooManyAttempts    = errors.New("too many attempts")
 	ErrNoSession          = errors.New("no valid session")

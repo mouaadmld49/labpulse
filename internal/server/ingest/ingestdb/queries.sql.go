@@ -9,6 +9,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -22,6 +23,81 @@ func (q *Queries) DeleteOldVolumeDays(ctx context.Context, day pgtype.Date) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const diskHealthOf = `-- name: DiskHealthOf :many
+SELECT fingerprint, model, passed, checked_at FROM disk_health WHERE device_id = $1 ORDER BY model, fingerprint
+`
+
+type DiskHealthOfRow struct {
+	Fingerprint string
+	Model       string
+	Passed      bool
+	CheckedAt   time.Time
+}
+
+func (q *Queries) DiskHealthOf(ctx context.Context, deviceID uuid.UUID) ([]DiskHealthOfRow, error) {
+	rows, err := q.db.Query(ctx, diskHealthOf, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DiskHealthOfRow
+	for rows.Next() {
+		var i DiskHealthOfRow
+		if err := rows.Scan(
+			&i.Fingerprint,
+			&i.Model,
+			&i.Passed,
+			&i.CheckedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const latestVolumes = `-- name: LatestVolumes :many
+SELECT DISTINCT ON (v.volume) v.volume, v.minute, v.total_bytes, v.used_bytes FROM volume_daily v
+WHERE v.device_id = $1 AND v.minute > (SELECT max(l.minute) FROM volume_daily l WHERE l.device_id = $1) - interval '2 days'
+ORDER BY v.volume, v.day DESC
+`
+
+type LatestVolumesRow struct {
+	Volume     string
+	Minute     time.Time
+	TotalBytes int64
+	UsedBytes  int64
+}
+
+// A disk removed for more than two days is not shown.
+func (q *Queries) LatestVolumes(ctx context.Context, deviceID uuid.UUID) ([]LatestVolumesRow, error) {
+	rows, err := q.db.Query(ctx, latestVolumes, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LatestVolumesRow
+	for rows.Next() {
+		var i LatestVolumesRow
+		if err := rows.Scan(
+			&i.Volume,
+			&i.Minute,
+			&i.TotalBytes,
+			&i.UsedBytes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const takePendingHours = `-- name: TakePendingHours :many

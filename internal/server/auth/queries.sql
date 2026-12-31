@@ -56,3 +56,9 @@ DELETE FROM sessions WHERE user_id = $1;
 
 -- name: DeleteStaleSessions :execrows
 DELETE FROM sessions WHERE expires_at <= sqlc.arg(now) OR last_seen_at <= sqlc.arg(idle_since);
+
+-- name: SetPassword :exec
+UPDATE users SET password_hash = $2, updated_at = $3 WHERE id = $1;
+
+-- name: DeleteOtherSessions :exec
+DELETE FROM sessions WHERE user_id = $1 AND id <> $2;

@@ -8,7 +8,68 @@ created AS (
 SELECT id FROM existing UNION ALL SELECT id FROM created;
 
 -- name: InsertRoom :exec
-INSERT INTO rooms (id, site_id, code, name, created_at) VALUES ($1, $2, $3, $4, $5);
+INSERT INTO rooms (id, site_id, code, name, plan_columns, plan_rows, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: ListRooms :many
+SELECT id, code, name, plan_columns, plan_rows FROM rooms ORDER BY length(code), code;
+
+-- name: GetRoomForUpdate :one
+SELECT id, code, name, plan_columns, plan_rows FROM rooms WHERE id = $1 FOR UPDATE;
+
+-- name: UpdateRoom :exec
+UPDATE rooms SET name = $2, plan_columns = $3, plan_rows = $4 WHERE id = $1;
+
+-- name: DeleteEmptyRoom :execrows
+DELETE FROM rooms r WHERE r.id = $1 AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.room_id = r.id);
+
+-- name: RoomDevices :many
+SELECT id, code, seat_x, seat_y FROM devices WHERE room_id = $1 ORDER BY length(code), code, short_code;
+
+-- name: AdoptDevices :exec
+-- Computers installed with a code of this room before the room existed.
+UPDATE devices SET room_id = $1 WHERE room_id IS NULL AND retired_at IS NULL AND split_part(code, '-', 1) = sqlc.arg(room_code)::text;
+
+-- name: ClearSeats :exec
+UPDATE devices SET seat_x = NULL, seat_y = NULL WHERE room_id = $1;
+
+-- name: SetSeat :execrows
+UPDATE devices SET seat_x = $3, seat_y = $4 WHERE id = $1 AND room_id = $2;
+
+-- name: GetDeviceForUpdate :one
+SELECT id, code, short_code, room_id, maintenance_since, retired_at FROM devices WHERE id = $1 FOR UPDATE;
+
+-- name: DeviceByCodeForUpdate :one
+SELECT id FROM devices WHERE code = $1 FOR UPDATE;
+
+-- name: PlaceDevice :exec
+UPDATE devices SET code = $2, room_id = $3, seat_x = $4, seat_y = $5 WHERE id = $1;
+
+-- name: SetMaintenance :exec
+UPDATE devices SET maintenance_since = $2 WHERE id = $1;
+
+-- name: RetireDevice :exec
+UPDATE devices SET retired_at = $2, code = NULL, room_id = NULL, seat_x = NULL, seat_y = NULL, maintenance_since = NULL WHERE id = $1;
+
+-- name: RevokeDevice :exec
+UPDATE agent_credentials SET revoked_at = $2 WHERE device_id = $1 AND revoked_at IS NULL;
+
+-- name: ClearDuplicate :exec
+UPDATE device_presence SET duplicate_since = NULL, previous_instance_id = NULL WHERE device_id = $1;
+
+-- name: UserRooms :many
+SELECT room_id FROM user_rooms WHERE user_id = $1;
+
+-- name: DeleteUserRooms :exec
+DELETE FROM user_rooms WHERE user_id = $1;
+
+-- name: InsertUserRoom :exec
+INSERT INTO user_rooms (user_id, room_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;
+
+-- name: LatestInventory :one
+SELECT components, last_received_at FROM hardware_inventories WHERE device_id = $1 ORDER BY last_received_at DESC LIMIT 1;
+
+-- name: LastContact :one
+SELECT max(last_seen_at)::timestamptz FROM device_presence HAVING count(*) > 0;
 
 -- name: RoomIDByCode :one
 SELECT id FROM rooms WHERE code = $1;
@@ -70,7 +131,9 @@ INSERT INTO hardware_inventories (id, device_id, components, content_hash, first
 VALUES ($1, $2, $3, $4, $5, $5);
 
 -- name: ListDevices :many
-SELECT d.id, d.code, d.short_code, d.os, p.last_seen_at, p.cpu, p.ram, p.temperature,
+SELECT d.id, d.code, d.short_code, d.room_id, d.seat_x, d.seat_y, d.os, d.enrolled_at, d.maintenance_since,
+       p.last_seen_at, p.cpu, p.ram, p.temperature,
        p.clock_offset_ms, p.duplicate_since, p.goodbye_reason, p.agent_version
 FROM devices d LEFT JOIN device_presence p ON p.device_id = d.id
-ORDER BY d.code NULLS FIRST, d.short_code;
+WHERE d.retired_at IS NULL AND (sqlc.narg(device_id)::uuid IS NULL OR d.id = sqlc.narg(device_id))
+ORDER BY length(d.code) NULLS FIRST, d.code, d.short_code;

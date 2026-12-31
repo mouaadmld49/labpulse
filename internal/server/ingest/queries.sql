@@ -53,3 +53,12 @@ ON CONFLICT (device_id, hour) DO UPDATE SET minutes = excluded.minutes,
 
 -- name: DeleteOldVolumeDays :execrows
 DELETE FROM volume_daily WHERE day < $1;
+
+-- name: LatestVolumes :many
+-- A disk removed for more than two days is not shown.
+SELECT DISTINCT ON (v.volume) v.volume, v.minute, v.total_bytes, v.used_bytes FROM volume_daily v
+WHERE v.device_id = $1 AND v.minute > (SELECT max(l.minute) FROM volume_daily l WHERE l.device_id = $1) - interval '2 days'
+ORDER BY v.volume, v.day DESC;
+
+-- name: DiskHealthOf :many
+SELECT fingerprint, model, passed, checked_at FROM disk_health WHERE device_id = $1 ORDER BY model, fingerprint;

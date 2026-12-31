@@ -1,19 +1,75 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
-import { useLogout } from "../features/auth/session";
+import { DropdownMenu } from "radix-ui";
+import { useState } from "react";
+import { PasswordDialog } from "../features/account/PasswordDialog";
+import { useLogout, UserContext } from "../features/auth/session";
+import { unplacedQuery } from "../features/rooms/queries";
 import { useI18n } from "../i18n";
 import type { User } from "../lib/api";
+import { useFormat } from "../lib/format";
+import { useLive } from "../lib/live";
 import { Logo } from "./Logo";
 import { Preferences } from "./Preferences";
-import { Button } from "./ui";
 
 const linkClass =
-  "flex min-h-11 items-center border-b-2 border-transparent px-1 font-medium text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink";
+  "flex min-h-11 items-center gap-1.5 border-b-2 border-transparent px-1 font-medium text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink";
+const itemClass =
+  "flex min-h-11 cursor-pointer items-center rounded px-3 outline-none data-highlighted:bg-accent-soft";
+
+function AccountMenu({ user }: { user: User }) {
+  const { t } = useI18n();
+  const logout = useLogout();
+  const [changing, setChanging] = useState(false);
+  return (
+    <>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger className="min-h-11 rounded-md px-3 text-start text-sm hover:bg-accent-soft">
+          <span className="sr-only">{t("nav.account")} : </span>
+          <span className="block font-medium">
+            <bdi>{user.displayName}</bdi>
+          </span>
+          <span className="text-muted">{t(`role.${user.role}`)}</span>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={4}
+            className="z-10 min-w-56 rounded-md border border-line bg-surface p-1"
+          >
+            <DropdownMenu.Item className={itemClass} onSelect={() => setChanging(true)}>
+              {t("account.password")}
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className={itemClass} onSelect={() => logout.mutate()}>
+              {t("nav.logout")}
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+      {changing && <PasswordDialog onClose={() => setChanging(false)} />}
+    </>
+  );
+}
+
+function UnplacedLink() {
+  const { t } = useI18n();
+  const { data } = useQuery(unplacedQuery);
+  return (
+    <Link to="/a-placer" className={linkClass}>
+      {t("nav.unplaced")}
+      {data && data.length > 0 && (
+        <span className="rounded-full bg-accent px-2 text-sm text-on-accent">{data.length}</span>
+      )}
+    </Link>
+  );
+}
 
 export function Shell({ user }: { user: User }) {
   const { t } = useI18n();
-  const logout = useLogout();
+  const f = useFormat();
+  const lostSince = useLive();
   return (
-    <>
+    <UserContext value={user}>
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-10 focus:bg-surface focus:p-3"
@@ -25,31 +81,31 @@ export function Shell({ user }: { user: User }) {
           <Logo />
           <div className="ms-auto flex flex-wrap items-center gap-1">
             <Preferences />
-            <span className="px-3 text-sm">
-              <span className="block font-medium">
-                <bdi>{user.displayName}</bdi>
-              </span>
-              <span className="text-muted">{t(`role.${user.role}`)}</span>
-            </span>
-            <Button variant="quiet" disabled={logout.isPending} onClick={() => logout.mutate()}>
-              {t("nav.logout")}
-            </Button>
+            <AccountMenu user={user} />
           </div>
           <nav aria-label={t("nav.label")} className="flex basis-full gap-6">
             <Link to="/" className={linkClass}>
               {t("nav.rooms")}
             </Link>
             {user.role === "admin" && (
-              <Link to="/comptes" className={linkClass}>
-                {t("nav.users")}
-              </Link>
+              <>
+                <UnplacedLink />
+                <Link to="/comptes" className={linkClass}>
+                  {t("nav.users")}
+                </Link>
+              </>
             )}
           </nav>
         </div>
       </header>
+      {lostSince && (
+        <p role="alert" className="bg-alert px-4 py-2 text-center font-medium text-on-alert">
+          {t("live.lost", { time: f.time(lostSince) })}
+        </p>
+      )}
       <main id="content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>
-    </>
+    </UserContext>
   );
 }

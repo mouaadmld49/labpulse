@@ -100,6 +100,12 @@ func IsUniqueViolation(err error, constraint string) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
 }
 
+// IsForeignKeyViolation tells whether err refers to a row that does not exist.
+func IsForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
 // ExecBatch runs a sqlc batch and returns its first error.
 func ExecBatch(exec func(func(int, error))) error {
 	var first error
