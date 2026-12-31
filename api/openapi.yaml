@@ -1,0 +1,197 @@
+openapi: 3.0.3
+info:
+  title: LabPulse API
+  version: 0.1.0
+  description: Interface API. Errors follow RFC 9457; `code` is a stable identifier.
+servers:
+  - url: /api/v1
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      summary: Open a session with a password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        default: { $ref: "#/components/responses/Problem" }
+  /auth/session:
+    get:
+      operationId: getSession
+      summary: Current session
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        default: { $ref: "#/components/responses/Problem" }
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: End the current session
+      responses:
+        "204": { description: Signed out }
+        default: { $ref: "#/components/responses/Problem" }
+  /auth/totp/setup:
+    post:
+      operationId: setupTotp
+      summary: Create a TOTP secret, inactive until confirmed
+      responses:
+        "200":
+          description: Secret to add to an authenticator app
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [secret, uri]
+                properties:
+                  secret: { type: string }
+                  uri: { type: string }
+        default: { $ref: "#/components/responses/Problem" }
+  /auth/totp/enable:
+    post:
+      operationId: enableTotp
+      summary: Confirm the TOTP secret with a first code
+      requestBody: { $ref: "#/components/requestBodies/Code" }
+      responses:
+        "200":
+          description: Recovery codes, shown only once
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [recoveryCodes]
+                properties:
+                  recoveryCodes: { type: array, items: { type: string } }
+        default: { $ref: "#/components/responses/Problem" }
+  /auth/totp/verify:
+    post:
+      operationId: verifyTotp
+      summary: Complete a sign-in with a TOTP or recovery code
+      requestBody: { $ref: "#/components/requestBodies/Code" }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        default: { $ref: "#/components/responses/Problem" }
+  /users:
+    get:
+      operationId: listUsers
+      summary: List accounts (administrator)
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: One page of accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/User" } }
+                  nextCursor: { type: string, nullable: true }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createUser
+      summary: Create an account (administrator)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, displayName, role, password]
+              properties:
+                email: { type: string }
+                displayName: { type: string }
+                role: { $ref: "#/components/schemas/Role" }
+                password: { type: string }
+      responses:
+        "201":
+          description: Account created
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /users/{id}:
+    patch:
+      operationId: updateUser
+      summary: Change an account (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                displayName: { type: string }
+                role: { $ref: "#/components/schemas/Role" }
+                disabled: { type: boolean }
+      responses:
+        "200":
+          description: Account changed
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        default: { $ref: "#/components/responses/Problem" }
+components:
+  requestBodies:
+    Code:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [code]
+            properties:
+              code: { type: string }
+  responses:
+    Session:
+      description: State of the session
+      content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+    Problem:
+      description: Error
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+  schemas:
+    Role:
+      type: string
+      enum: [admin, manager, technician, direction]
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, role, totpEnabled, disabled, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        displayName: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        totpEnabled: { type: boolean }
+        disabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    Session:
+      type: object
+      additionalProperties: false
+      required: [state, user]
+      properties:
+        state: { type: string, enum: [active, totp_required, totp_setup_required] }
+        user: { $ref: "#/components/schemas/User" }
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+        detail: { type: string }

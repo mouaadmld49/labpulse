@@ -1,0 +1,12 @@
+version: "2"
+linters:
+  enable: [bodyclose, errorlint, gosec, misspell, noctx, revive, sqlclosecheck, unconvert, unparam]
+  exclusions:
+    rules:
+      # Tests play the attacker and the authenticator app.
+      - path: _test\.go
+        linters: [gosec, noctx]
+formatters:
+  enable: [gofmt, goimports]
+  settings:
+    goimports: { local-prefixes: [labpulse] }
