@@ -153,6 +153,16 @@ func TestBadUpdatesChangeNothing(t *testing.T) {
 	}
 }
 
+func TestFailedReplacementKeepsTheAgent(t *testing.T) {
+	f := newFixture(t)
+	if err := swap(f.Program, f.fresh(), f.Program+oldSuffix); err == nil { // nothing to put in place
+		t.Error("the failure must be known")
+	}
+	if f.installed() != "0.7.0" {
+		t.Error("the agent is gone")
+	}
+}
+
 func TestVersionThatNeverConnectsIsRemoved(t *testing.T) {
 	f := newFixture(t)
 	f.Source = f.offer("0.8.0", "linux", script("0.8.0"))

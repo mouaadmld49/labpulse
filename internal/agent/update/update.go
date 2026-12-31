@@ -53,7 +53,6 @@ type Updater struct {
 }
 
 const (
-	newSuffix = ".new"
 	oldSuffix = ".old"
 	// maxStarts is how many times a new version may start without ever reaching
 	// the server, before the former one comes back.
@@ -82,7 +81,7 @@ func (u Updater) Install(ctx context.Context, offered string) (bool, error) {
 	if m.Bytes <= 0 || m.Bytes > protocol.MaxProgramBytes {
 		return false, errors.New("impossible size")
 	}
-	fresh := u.Program + newSuffix
+	fresh := u.fresh()
 	defer func() { _ = os.Remove(fresh) }()
 	if err := u.download(ctx, m, fresh); err != nil {
 		return false, err
@@ -93,7 +92,31 @@ func (u Updater) Install(ctx context.Context, offered string) (bool, error) {
 	if err := u.save(state{From: u.Current, To: m.Version}); err != nil {
 		return false, err
 	}
-	return true, swap(u.Program, fresh, u.Program+oldSuffix)
+	if err := swap(u.Program, fresh, u.Program+oldSuffix); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// fresh is where a new program waits. Windows only runs files that end in .exe.
+func (u Updater) fresh() string {
+	if name, ok := strings.CutSuffix(u.Program, ".exe"); ok {
+		return name + "-new.exe"
+	}
+	return u.Program + ".new"
+}
+
+// rename tries for some seconds: on Windows, a program that has just run, or that
+// an antivirus is reading, cannot be moved at once.
+func rename(from, to string) error {
+	var err error
+	for range 20 {
+		if err = os.Rename(from, to); err == nil || errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return err
 }
 
 func (u Updater) download(ctx context.Context, m protocol.Manifest, path string) error {
@@ -117,15 +140,6 @@ func (u Updater) download(ctx context.Context, m protocol.Manifest, path string)
 func (u Updater) tryOut(ctx context.Context, path, version string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	// Windows only runs files with this ending.
-	if u.System == "windows" {
-		probe := strings.TrimSuffix(u.Program, ".exe") + "-new.exe"
-		if err := os.Rename(path, probe); err != nil {
-			return err
-		}
-		defer func() { _ = os.Rename(probe, path) }()
-		path = probe
-	}
 	out, err := exec.CommandContext(ctx, path, "version").Output() //nolint:gosec // signed and checked just before.
 	if err != nil {
 		return fmt.Errorf("the new version does not run: %w", err)
@@ -139,11 +153,11 @@ func (u Updater) tryOut(ctx context.Context, path, version string) error {
 // swap works on a running program, on Windows too: it can be renamed, not written.
 func swap(program, fresh, old string) error {
 	_ = os.Remove(old)
-	if err := os.Rename(program, old); err != nil {
+	if err := rename(program, old); err != nil {
 		return err
 	}
-	if err := os.Rename(fresh, program); err != nil {
-		return errors.Join(err, os.Rename(old, program))
+	if err := rename(fresh, program); err != nil {
+		return errors.Join(err, rename(old, program))
 	}
 	return nil
 }
@@ -190,13 +204,13 @@ func (u Updater) Started() (bool, error) {
 	if err := u.save(state{Failed: s.To}); err != nil {
 		return false, err
 	}
-	bad := u.Program + newSuffix
+	bad := u.fresh()
 	_ = os.Remove(bad)
-	if err := os.Rename(u.Program, bad); err != nil {
+	if err := rename(u.Program, bad); err != nil {
 		return false, err
 	}
-	if err := os.Rename(u.Program+oldSuffix, u.Program); err != nil {
-		return false, errors.Join(err, os.Rename(bad, u.Program))
+	if err := rename(u.Program+oldSuffix, u.Program); err != nil {
+		return false, errors.Join(err, rename(bad, u.Program))
 	}
 	return true, nil
 }
