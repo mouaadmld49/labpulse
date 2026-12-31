@@ -1,0 +1,151 @@
+# Plan de LabPulse
+
+État : **en attente d'accord avant la phase 1**. Aucun code n'est écrit.
+
+Une case n'est cochée que si le point a été exécuté et vérifié.
+**[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
+
+## Hypothèses (section 0 du cahier laissée vide)
+
+- Produit commercial, premier essai dans une école, 1 salle de 20 à 30 PC
+- Propriétaire débutant, développement sous Windows 11, WSL2 et Docker Desktop
+- Pas de nom de domaine
+
+## Questions ouvertes
+
+| # | Question | Réponse par défaut |
+|---|---|---|
+| Q1 | Dans quel dépôt GitHub enregistrer le code ? | Aucune : réponse nécessaire |
+| Q2 | Les PC sont-ils restaurés à chaque redémarrage (Deep Freeze ou équivalent) ? | Non |
+| Q3 | Les téléphones peuvent-ils joindre le serveur par le Wi-Fi ? | Oui |
+| Q4 | Le serveur sera-t-il un PC dédié sous Linux ? | Oui, Ubuntu LTS |
+
+## Décisions proposées
+
+Elles règlent les contradictions et les oublis du cahier. Elles sont appliquées si le plan est accepté.
+
+### États et alertes
+- **D1. État d'un poste.** On enregistre séparément la connexion (en ligne, éteint, injoignable), les alertes et la maintenance, car un poste peut être éteint et en maintenance. L'écran montre un seul état, par priorité : maintenance, injoignable, en alerte, éteint, en ligne.
+- **D2. Incident de salle (7.7).** L'état change à l'écran après 30 s, mais l'alerte individuelle attend la fin de la fenêtre de 2 min. Sinon, les alertes partiraient avant le regroupement. Le calcul des 60 % utilise les postes en ligne au début de la fenêtre.
+- **D3. Redémarrage du serveur.** Pas de poste déclaré injoignable pendant les 2 min qui suivent son démarrage.
+- **D4. Température anormale (7.4).** L'historique vient des résumés horaires (30 jours au plus), car les résumés à la minute sont effacés à 7 jours. La MAD a un minimum de 2 °C, ce qui règle `MAD = 0` et demande un écart d'au moins 10 °C environ.
+- **D5. Données en retard.** Les mesures rattrapées après une coupure sont enregistrées et réagrégées par heure, mais n'ouvrent pas d'alerte.
+- **D6. Gravités et règle SMART (absentes du cahier).** Critique : SMART en échec, température au seuil, incident de salle. Moyenne : les autres.
+- **D7. Score (7.8).** Un échec SMART retire 50 et non 80 : son alerte n'est pas comptée une seconde fois. Une « panne » est un ticket fermé avec panne confirmée ; ce critère arrive donc en phase 5. L'âge vient d'une année d'achat saisie ; si elle manque, rien n'est retiré.
+
+### Agent
+- **D8. Horloge fausse.** L'agent apprend l'écart avec le serveur et fixe une seule fois l'heure de chaque résumé avant la mise en file. La clé `(device_id, minute)` reste ainsi identique à chaque nouvel envoi.
+- **D9. Veille et démarrage rapide.** L'agent annonce aussi la mise en veille. Il refait l'inventaire à la reprise. Sous Windows, le démarrage rapide ressemble à une hibernation : à tester sur un vrai PC dès la phase 2.
+- **D10. Code du poste.** L'agent n'envoie pas le nom Windows. Après une installation par GPO, le poste apparaît dans « À placer », avec un code court également visible sur le PC. Une option permet de fixer le code à l'installation.
+- **D11. Mise à jour.** La clé de signature reste hors du serveur. L'agent refuse une version plus ancienne, même bien signée : un serveur compromis ne peut pas réinstaller une version vulnérable.
+
+### Données
+- **D12. Disques.** Table séparée par volume, car un poste a plusieurs volumes et `(device_id, minute)` n'accepte qu'une ligne. Une valeur par jour est gardée pour la prévision (7.5).
+- **D13. Tables ajoutées.** `user_rooms` (salles d'un technicien), `volume_metrics`, `volume_daily`, `hardware_inventories`.
+- **D14. Vie privée et historique.** Nom, commentaire et photo du visiteur sont hors de `ticket_events`, pour pouvoir être effacés sans toucher à l'historique. Nom : 90 jours. Commentaire et photo (durée absente du cahier) : 90 jours après la fermeture du ticket.
+
+### Installation
+- **D15. Adresse stable.** L'adresse du serveur est imprimée dans les QR codes : réservation d'une IP fixe avant toute impression.
+- **D16. Heure du serveur.** TOTP et certificats demandent une heure juste, même sans Internet. `INSTALL.md` prévoit son contrôle. Codes de secours et commande locale pour un administrateur bloqué.
+- **D17. Fuseau horaire.** Le Maroc est à GMT toute l'année depuis le 20 septembre 2026. Le serveur embarque une base horaire à jour, avec un test sur cette date.
+- **D18. Notifications.** En V1, les alertes sont visibles dans l'interface seulement : le cahier ne prévoit aucun autre canal.
+
+### Examen
+- **D19. « Prêt ».** Poste en ligne, disque et RAM sous le seuil, aucune alerte critique, aucun ticket P1 ou P2 ouvert.
+- **D20. Priorité avant examen (7.9).** La règle des 48 h est branchée en phase 6, quand les examens existent.
+
+## Phases
+
+### Phase 1. Fondations
+- [ ] Dépôt, structure, `Makefile`, versions vérifiées dans les documentations officielles
+- [ ] Docker Compose : PostgreSQL, serveur, Caddy
+- [ ] Migrations `goose`, accès `sqlc`, tables `users`, `sessions`, `audit_log`
+- [ ] Création du premier administrateur en ligne de commande
+- [ ] Connexion Argon2id, cookies, CSRF, limite de débit, TOTP et codes de secours
+- [ ] Rôles vérifiés côté serveur, avec un test par rôle
+- [ ] Interface minimale fr/ar, sens d'écriture, thèmes clair et sombre
+- [ ] OpenAPI et client TypeScript généré
+- [ ] CI : format, lint, tests, `govulncheck`, `npm audit`, compilation Windows et Linux
+- [ ] `ARCHITECTURE.md`, premiers ADR, ébauche de `SECURITY.md`
+- [ ] **Fin :** `make dev` lance tout et un administrateur se connecte
+- [ ] **[Toi]** même essai sur ton ordinateur
+
+### Phase 2. Agent et réception
+- [ ] `sites`, `rooms`, `devices`, jetons et secrets d'agents
+- [ ] Protocole partagé et test de la liste de champs autorisés
+- [ ] Mesures Linux et Windows, valeurs absentes gérées
+- [ ] File locale de 24 h, nouvel essai aléatoire, correction d'horloge (D8)
+- [ ] Réception groupée et idempotente, partitions, résumés horaires, suppression automatique
+- [ ] Services Windows et systemd, installation simple avec vérification du certificat
+- [ ] Simulateur et scénarios
+- [ ] Charge : 1 000 agents, p95 sous 200 ms, machine de test indiquée
+- [ ] CPU et RAM de l'agent mesurés
+- [ ] `PRIVACY.md`
+- [ ] **Fin :** 100 faux postes apparaissent en base
+- [ ] **[Toi] Fin :** un vrai PC Windows apparaît ; arrêt, veille et démarrage rapide testés
+
+### Phase 3. Carte des salles
+- [ ] États (D1, D3) et flux SSE avec reprise après coupure
+- [ ] Vue générale, salle, poste avec courbes
+- [ ] Administration des salles, éditeur de plan, liste « À placer »
+- [ ] Clavier, contraste AA, arabe RTL vérifiés sur chaque écran
+- [ ] **Fin :** un poste simulé coupé change d'état en moins de 45 s
+- [ ] **[Toi] Fin :** même essai avec un vrai PC débranché
+
+### Phase 4. Alertes
+- [ ] Seuils avec hystérésis (7.3) et tests de propriétés
+- [ ] Température anormale (7.4), disque plein (7.5), SMART (D6)
+- [ ] Changement de matériel (7.6), incidents de salle (7.7)
+- [ ] Score expliqué (7.8), sauf critère des pannes
+- [ ] Heures d'ouverture, seuils par salle, `outbox`
+- [ ] Écran des alertes
+- [ ] **Fin :** chaque scénario crée la bonne alerte, une seule fois
+
+### Phase 5. QR code et tickets
+- [ ] Page mobile sous 100 Ko, port HTTP séparé, limite de débit
+- [ ] Photo : 5 Mo maximum, type vérifié, réencodage, EXIF supprimé
+- [ ] Tickets, chronologie, priorité (7.9), regroupement des doublons
+- [ ] Effacement des données du visiteur (D14)
+- [ ] Score : critère des pannes
+- [ ] Planche A4 de QR codes
+- [ ] Playwright : du signalement à la fermeture du ticket
+- [ ] **[Toi] Fin :** un signalement prend moins de 30 s sur un vrai téléphone
+
+### Phase 6. Examen et rapports
+- [ ] Sessions d'examen, contrôle (D19), règle des 48 h (D20)
+- [ ] Rapports PDF (Typst, polices embarquées) et Excel
+- [ ] Relecture des textes arabes par une personne arabophone
+- [ ] Playwright : mode examen et export en arabe
+- [ ] **Fin :** le PDF arabe s'affiche correctement, contrôlé en image
+
+### Phase 7. Installation et sécurité
+- [ ] Paquet complet sur clé USB, images Docker comprises
+- [ ] Installateur Windows silencieux (GPO) et paquet Linux
+- [ ] Mise à jour signée de l'agent (D11)
+- [ ] Sauvegarde automatique vers un autre support et restauration testée
+- [ ] Certificat : cas avec domaine et cas sans domaine
+- [ ] `SECURITY.md` complet, avec le cas « serveur compromis »
+- [ ] `INSTALL.md`
+- [ ] **Fin :** installation sur une machine vierge sans Internet
+- [ ] **[Toi]** une salle installée en moins d'une demi-journée
+
+### Phase 8. Essai réel
+- [ ] Guide utilisateur
+- [ ] Correctifs
+- [ ] `PRIVACY.md` relu par un juriste, démarche CNDP faite avant de collecter
+- [ ] **[Toi] Fin :** 1 semaine dans une salle sans perte de données
+
+## Risques suivis
+
+| Risque | Effet | Réponse |
+|---|---|---|
+| Téléphone hors du réseau de l'école | Le QR code ne s'ouvre pas | Q3, test dans l'école avant la phase 5 |
+| PC restauré à chaque démarrage | Identité et file locale perdues | Q2, dossier exclu de la restauration |
+| Élève qui coupe un PC au bouton | Alertes inutiles | Mesurer en phase 8, délai réglable par salle |
+| Agent non signé par un certificat reconnu | Avertissement ou blocage par Windows ou l'antivirus | Prévoir l'achat d'un certificat avant la vente |
+| Domaine public et serveur sans Internet | Le certificat expire | Renouvellement périodique en ligne, ou cas sans domaine |
+| Docker Desktop chez un client | Licence payante selon l'organisme | Docker Engine sous Linux en production |
+| Serveur unique en panne | Plus de surveillance | Sauvegarde et restauration testées en phase 7 |
+
+## Plus tard
+GLPI, WhatsApp, imprimantes, projecteurs, onduleurs, plusieurs établissements. Aucun code avant une demande explicite.
