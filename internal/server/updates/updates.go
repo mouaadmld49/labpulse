@@ -102,7 +102,7 @@ func (s *Service) Routes(r chi.Router, agents func(http.Handler) http.Handler, s
 		}
 		platform.WriteJSON(w, http.StatusOK, signed)
 	})
-	r.With(agents).Get(protocol.PathUpdate+"/program", func(w http.ResponseWriter, r *http.Request) {
+	r.With(agents).Post(protocol.PathUpdate+"/program", func(w http.ResponseWriter, r *http.Request) {
 		name, ok := known(w, r)
 		if !ok {
 			return

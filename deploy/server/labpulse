@@ -86,7 +86,8 @@ backup_disk() {
 }
 
 restore() {
-	FILE=$(readlink -f "${1:-}") && [ -f "$FILE" ] || fail "fichier introuvable"
+	[ -f "${1:-}" ] || fail "fichier introuvable"
+	FILE=$(readlink -f "$1")
 	WORK=$(mktemp -d "$LOCAL/work.XXXXXX")
 	trap 'rm -rf "$WORK"' EXIT
 	open() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "$1" -in "$FILE" 2>/dev/null | tar -C "$WORK" -xzf - 2>/dev/null && (cd "$WORK" && sha256sum --check --quiet SUMS >/dev/null 2>&1); }
@@ -131,7 +132,7 @@ restore() {
 }
 
 certificate() {
-	[ -f "${1:-}" ] && [ -f "${2:-}" ] || fail "indique le certificat complet, puis sa clé"
+	if [ ! -f "${1:-}" ] || [ ! -f "${2:-}" ]; then fail "indique le certificat complet, puis sa clé"; fi
 	HOST=$(value LABPULSE_HOST)
 	openssl x509 -in "$1" -noout -checkhost "$HOST" | grep -q "does match" || fail "ce certificat n'est pas fait pour $HOST"
 	openssl x509 -in "$1" -noout -checkend 86400 >/dev/null || fail "ce certificat est expiré"

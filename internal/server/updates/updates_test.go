@@ -47,7 +47,7 @@ func TestUpdatesAreOffered(t *testing.T) {
 	if err := s.Refresh(t.Context()); err != nil || s.Available()["linux"] != "0.8.0" {
 		t.Errorf("got %v, %v", s.Available(), err)
 	}
-	if code, body := ask("GET", "/program"); code != 200 || body != "program" {
+	if code, body := ask("POST", "/program"); code != 200 || body != "program" {
 		t.Errorf("program: %d %s", code, body)
 	}
 	var got protocol.SignedManifest
@@ -55,7 +55,7 @@ func TestUpdatesAreOffered(t *testing.T) {
 		t.Error("the manifest was changed on the way")
 	}
 	system = "windows"
-	if code, _ := ask("GET", "/program"); code != 404 {
+	if code, _ := ask("POST", "/program"); code != 404 {
 		t.Errorf("Windows agent with only a Linux update: %d", code)
 	}
 
