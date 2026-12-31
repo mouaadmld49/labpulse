@@ -62,3 +62,17 @@ func (s *Service) FailingDisks(ctx context.Context) (map[uuid.UUID]string, error
 	}
 	return out, err
 }
+
+// Fullest returns the fullest volume, using the latest value of each.
+func Fullest(days []VolumeDay) (best VolumeDay, ok bool) {
+	latest := map[string]VolumeDay{}
+	for _, d := range days { // in order of time
+		latest[d.Volume] = d
+	}
+	for _, d := range latest {
+		if !ok || d.Percent > best.Percent || d.Percent == best.Percent && d.Volume < best.Volume {
+			best, ok = d, true
+		}
+	}
+	return best, ok
+}

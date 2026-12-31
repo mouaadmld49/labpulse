@@ -66,6 +66,7 @@ type ticketJSON struct {
 	Impact     int        `json:"impact"`
 	Urgency    int        `json:"urgency"`
 	Priority   int        `json:"priority"`
+	ExamSoon   bool       `json:"examSoon"`
 	AssigneeID *uuid.UUID `json:"assigneeId"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	ClosedAt   *time.Time `json:"closedAt"`
@@ -75,7 +76,7 @@ type ticketJSON struct {
 func toJSON(t Ticket) ticketJSON {
 	out := ticketJSON{
 		ID: t.ID, Number: t.Number, DeviceID: t.Device, Label: t.Label, RoomID: t.Room, Kind: t.Kind, Source: t.Source, Status: t.Status,
-		Impact: t.Level.Impact, Urgency: t.Level.Urgency, Priority: t.Priority, AssigneeID: t.Assignee, CreatedAt: t.CreatedAt, ClosedAt: t.ClosedAt,
+		Impact: t.Level.Impact, Urgency: t.Level.Urgency, Priority: t.Priority, ExamSoon: t.ExamSoon, AssigneeID: t.Assignee, CreatedAt: t.CreatedAt, ClosedAt: t.ClosedAt,
 	}
 	if t.Outcome != "" {
 		out.Outcome = &t.Outcome

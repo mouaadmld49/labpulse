@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 5 terminée côté développement, en attente d'accord avant la phase 6**. Essais sur un vrai PC à faire.
+État : **phase 6 terminée côté développement, en attente d'accord avant la phase 7**. Essais sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -69,6 +69,9 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - **D18. Notifications.** En V1, les alertes sont visibles dans l'interface seulement : le cahier ne prévoit aucun autre canal.
 
 ### Examen
+- **D35. Ticket et examen.** Le contrôle regarde la priorité normale du ticket, pas celle relevée par l'examen : la réponse est la même avec ou sans examen annoncé.
+- **D36. Poste en maintenance.** Il n'est jamais « prêt ».
+- **D37. Rapports.** Réservés à l'administrateur, au responsable et à la direction. Aucun nom de personne. Le délai de réparation est une médiane : un seul ticket oublié ne fausse pas le chiffre.
 - **D19. « Prêt ».** Poste en ligne, disque et RAM sous le seuil, aucune alerte critique, aucun ticket P1 ou P2 ouvert.
 - **D20. Priorité avant examen (7.9).** La règle des 48 h est branchée en phase 6, quand les examens existent.
 
@@ -146,11 +149,11 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 - [ ] **[Toi] Fin :** un signalement prend moins de 30 s sur un vrai téléphone
 
 ### Phase 6. Examen et rapports
-- [ ] Sessions d'examen, contrôle (D19), règle des 48 h (D20)
-- [ ] Rapports PDF (Typst, polices embarquées) et Excel
-- [ ] Relecture des textes arabes par une personne arabophone
-- [ ] Playwright : mode examen et export en arabe
-- [ ] **Fin :** le PDF arabe s'affiche correctement, contrôlé en image
+- [x] Sessions d'examen, contrôle (D19), règle des 48 h (D20)
+- [x] Rapports PDF (Typst, polices embarquées) et Excel
+- [ ] **[Toi]** Relecture des textes arabes par une personne arabophone
+- [x] Playwright : mode examen et export en arabe
+- [x] **Fin :** le PDF arabe s'affiche correctement, contrôlé en image
 
 ### Phase 7. Installation et sécurité
 - [ ] Paquet complet sur clé USB, images Docker comprises

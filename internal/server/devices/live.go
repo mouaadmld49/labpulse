@@ -24,7 +24,12 @@ type Update struct {
 	Alerts bool
 	// Tickets is true when a ticket changed.
 	Tickets bool
+	// Exams is true when an exam or a check changed.
+	Exams bool
 }
+
+// AnnounceExams tells the browsers to read the exams again.
+func (s *Service) AnnounceExams() { s.live.publish(Update{Exams: true}) }
 
 // AnnounceTickets tells the browsers to read the tickets again.
 func (s *Service) AnnounceTickets() { s.live.publish(Update{Tickets: true}) }

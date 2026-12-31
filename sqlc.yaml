@@ -60,3 +60,11 @@ sql:
         <<: *gen
         package: ticketsdb
         out: internal/server/tickets/ticketsdb
+  - engine: postgresql
+    schema: migrations
+    queries: internal/server/exam/queries.sql
+    gen:
+      go:
+        <<: *gen
+        package: examdb
+        out: internal/server/exam/examdb

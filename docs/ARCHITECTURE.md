@@ -21,6 +21,8 @@ Seul Caddy a des ports ouverts : 8443 en HTTPS pour tout, et 8480 en HTTP pour l
 | `internal/server/ingest` | Mesures : réception, résumés par heure, courbes, suppression des anciennes |
 | `internal/server/alerts` | Règles d'alerte (`algorithms.go`), incidents de salle, score de santé, réglages par salle |
 | `internal/server/tickets` | Page du QR code, tickets, photos, effacement des données des visiteurs |
+| `internal/server/exam` | Examens annoncés, contrôle « prêt » d'une salle |
+| `internal/server/reports` | Rapports à l'écran, en PDF et en Excel |
 | `internal/server` | Assemble les modules et lance les tâches de fond |
 | `internal/protocol` | Messages échangés entre l'agent et le serveur |
 | `internal/agent` | L'agent : `collector` (mesures), `buffer` (file locale), `transport`, `service` |
@@ -47,6 +49,14 @@ Ajouter une règle : son nom et ses valeurs par défaut dans `domain.go`, son ca
 Un signalement crée un ticket, ou rejoint celui déjà ouvert pour le même problème sur le même poste. Un index unique le garantit, même si deux élèves envoient au même instant. L'historique (`ticket_events`) n'accepte que des ajouts : la base refuse toute modification.
 
 Le code QR est un texte aléatoire de 80 bits. Il suit la place : quand un PC est remplacé, le nouveau reprend le code, et l'étiquette collée reste valable.
+
+## Examens et rapports
+
+La règle « prêt » est dans `exam/domain.go` : une seule fonction, sans base ni réseau. `internal/server/situation.go` lui apporte ce que les autres modules savent de la salle.
+
+Un examen proche ne modifie pas les tickets. Leur priorité est relevée au moment de l'affichage, et revient seule à la normale après l'examen.
+
+Les rapports : [ADR 11](adr/0011-rapports-typst.md). Ils ne contiennent aucun nom de personne, ni visiteur, ni technicien.
 
 ## États en direct
 

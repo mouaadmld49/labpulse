@@ -86,6 +86,7 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
           </h1>
           <p className="flex flex-wrap items-center gap-3">
             <PriorityBadge priority={ticket.priority} />
+            {ticket.examSoon && <span className="font-medium">{t("ticket.examSoon")}</span>}
             <span className="font-medium">{t(statusKey[ticket.status])}</span>
             {room && (
               <Link

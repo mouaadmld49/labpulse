@@ -119,6 +119,14 @@ export function Shell({ user }: { user: User }) {
             </Link>
             <AlertsLink />
             <TicketsLink />
+            <Link to="/examens" className={linkClass}>
+              {t("nav.exams")}
+            </Link>
+            {user.role !== "technician" && (
+              <Link to="/rapports" className={linkClass}>
+                {t("nav.reports")}
+              </Link>
+            )}
             {user.role === "admin" && (
               <>
                 <UnplacedLink />

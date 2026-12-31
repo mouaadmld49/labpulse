@@ -24,6 +24,8 @@ type Config struct {
 	CAURL string
 	// QRURL is the address printed in the QR codes.
 	QRURL string
+	// Typst is the program that makes the PDF files.
+	Typst string
 }
 
 // LoadConfig reads and checks the configuration.
@@ -35,6 +37,9 @@ func LoadConfig() (Config, error) {
 		PublicURL:   os.Getenv("LABPULSE_PUBLIC_URL"),
 		CAURL:       os.Getenv("LABPULSE_CA_URL"),
 		QRURL:       strings.TrimRight(os.Getenv("LABPULSE_QR_URL"), "/"),
+	}
+	if c.Typst = os.Getenv("LABPULSE_TYPST"); c.Typst == "" {
+		c.Typst = "typst"
 	}
 	if c.ListenAddr == "" {
 		c.ListenAddr = "127.0.0.1:8080"

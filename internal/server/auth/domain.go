@@ -48,14 +48,20 @@ const (
 	PermWorkTickets Permission = "tickets.work"
 	// PermOrganiseTickets allows giving tickets to others and changing priorities.
 	PermOrganiseTickets Permission = "tickets.organise"
+	// PermCheckExam allows checking a room before an exam.
+	PermCheckExam Permission = "exams.check"
+	// PermPlanExam allows announcing an exam.
+	PermPlanExam Permission = "exams.plan"
+	// PermReports allows reading and downloading the reports.
+	PermReports Permission = "reports.read"
 )
 
 // rolePermissions is the only place where rights are granted.
 var rolePermissions = map[Role]map[Permission]bool{
-	RoleAdmin:      {PermManageUsers: true, PermView: true, PermMaintain: true, PermManageRooms: true, PermHandleAlerts: true, PermWorkTickets: true, PermOrganiseTickets: true},
-	RoleManager:    {PermView: true, PermMaintain: true, PermHandleAlerts: true, PermWorkTickets: true, PermOrganiseTickets: true},
-	RoleTechnician: {PermView: true, PermMaintain: true, PermWorkTickets: true},
-	RoleDirection:  {PermView: true},
+	RoleAdmin:      {PermManageUsers: true, PermView: true, PermMaintain: true, PermManageRooms: true, PermHandleAlerts: true, PermWorkTickets: true, PermOrganiseTickets: true, PermCheckExam: true, PermPlanExam: true, PermReports: true},
+	RoleManager:    {PermView: true, PermMaintain: true, PermHandleAlerts: true, PermWorkTickets: true, PermOrganiseTickets: true, PermCheckExam: true, PermPlanExam: true, PermReports: true},
+	RoleTechnician: {PermView: true, PermMaintain: true, PermWorkTickets: true, PermCheckExam: true},
+	RoleDirection:  {PermView: true, PermReports: true},
 }
 
 // SeesAllRooms tells whether r is not limited to some rooms.

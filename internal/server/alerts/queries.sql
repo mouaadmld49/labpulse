@@ -58,3 +58,9 @@ SELECT * FROM alert_rules;
 INSERT INTO alert_rules (room_id, rule, enabled, open_at, close_at, minutes) VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (room_id, rule) DO UPDATE
 SET enabled = excluded.enabled, open_at = excluded.open_at, close_at = excluded.close_at, minutes = excluded.minutes;
+
+-- name: AlertsDuring :many
+SELECT * FROM alerts WHERE opened_at >= sqlc.arg(since)::timestamptz AND opened_at < sqlc.arg(until)::timestamptz ORDER BY opened_at, id;
+
+-- name: IncidentsDuring :many
+SELECT room_id, opened_at FROM incidents WHERE opened_at >= sqlc.arg(since)::timestamptz AND opened_at < sqlc.arg(until)::timestamptz ORDER BY opened_at;

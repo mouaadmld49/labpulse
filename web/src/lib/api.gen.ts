@@ -742,6 +742,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exams to come, and those of the last week */
+        get: operations["listExams"];
+        put?: never;
+        /** Announce an exam (administrator, manager) */
+        post: operations["planExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel an exam (administrator, manager) */
+        delete: operations["cancelExam"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rooms/{id}/exam-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest checks of a room, the newest first */
+        get: operations["listExamChecks"];
+        put?: never;
+        /** Is every computer of this room ready, now? */
+        post: operations["checkRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Figures of a period (administrator, manager, direction) */
+        get: operations["getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same report as a file */
+        get: operations["downloadReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stream": {
         parameters: {
             query?: never;
@@ -749,7 +836,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Live changes. Events - devices (array of Device), structure, alerts, tickets, ping */
+        /** Live changes. Events - devices (array of Device), structure, alerts, tickets, exams, ping */
         get: operations["stream"];
         put?: never;
         post?: never;
@@ -878,7 +965,9 @@ export interface components {
             status: "open" | "in_progress" | "closed";
             impact: number;
             urgency: number;
+            /** @description Raised when an exam is near */
             priority: number;
+            examSoon: boolean;
             /** Format: uuid */
             assigneeId: string | null;
             /** Format: date-time */
@@ -905,7 +994,9 @@ export interface components {
             status: "open" | "in_progress" | "closed";
             impact: number;
             urgency: number;
+            /** @description Raised when an exam is near */
             priority: number;
+            examSoon: boolean;
             /** Format: uuid */
             assigneeId: string | null;
             /** Format: date-time */
@@ -948,6 +1039,87 @@ export interface components {
             id: string;
             name: string;
             role: components["schemas"]["Role"];
+        };
+        Exam: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            roomId: string;
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            by: string;
+            near: boolean;
+            check: {
+                /** Format: date-time */
+                at: string;
+                ready: number;
+                total: number;
+            } | null;
+        };
+        /** @enum {string} */
+        ExamProblem: "off" | "unreachable" | "maintenance" | "critical_alert" | "disk_full" | "ram_high" | "ticket";
+        ExamCheck: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            roomId: string;
+            /** Format: uuid */
+            sessionId: string | null;
+            /** Format: date-time */
+            at: string;
+            by: string;
+            ready: number;
+            total: number;
+            devices: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                problems: components["schemas"]["ExamProblem"][];
+            }[];
+        };
+        Counts: {
+            computers: number;
+            alerts: number;
+            critical: number;
+            incidents: number;
+            opened: number;
+            closed: number;
+            repaired: number;
+            stillOpen: number;
+            /** @description Median time to repair */
+            repairHours: number | null;
+        };
+        ReportLine: {
+            key: string;
+            count: number;
+        };
+        Report: {
+            total: components["schemas"]["Counts"];
+            rooms: {
+                code: string;
+                name: string;
+                computers: number;
+                alerts: number;
+                critical: number;
+                incidents: number;
+                opened: number;
+                closed: number;
+                repaired: number;
+                stillOpen: number;
+                /** @description Median time to repair */
+                repairHours: number | null;
+            }[];
+            alertKinds: components["schemas"]["ReportLine"][];
+            ticketKinds: components["schemas"]["ReportLine"][];
+            weakest: {
+                label: string;
+                tickets: number;
+                alerts: number;
+                score: number | null;
+            }[];
         };
         /** @enum {string} */
         DeviceState: "maintenance" | "unreachable" | "alert" | "off" | "online";
@@ -2305,6 +2477,184 @@ export interface operations {
                             url: string;
                         }[];
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listExams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exams */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Exam"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    planExam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    roomId: string;
+                    name: string;
+                    /** Format: date-time */
+                    startsAt: string;
+                    /** Format: date-time */
+                    endsAt: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Exam */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelExam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listExamChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ExamCheck"][];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    checkRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Check */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamCheck"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                room?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                room?: string;
+                format: "pdf" | "xlsx";
+                lang: "fr" | "ar";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             default: components["responses"]["Problem"];

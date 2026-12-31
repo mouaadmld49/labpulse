@@ -4,6 +4,8 @@ import { AlertsPage } from "../features/alerts/AlertsPage";
 import { RoomSettingsPage } from "../features/alerts/RoomSettingsPage";
 import { DevicePage } from "../features/devices/DevicePage";
 import { UnplacedPage } from "../features/devices/UnplacedPage";
+import { ExamsPage } from "../features/exams/ExamsPage";
+import { ReportsPage } from "../features/reports/ReportsPage";
 import { LabelsPage } from "../features/rooms/LabelsPage";
 import { PlanEditorPage } from "../features/rooms/PlanEditor";
 import { RoomPage } from "../features/rooms/RoomPage";
@@ -59,6 +61,8 @@ const ticket = createRoute({
     return <TicketPage key={id} id={id} />;
   },
 });
+const exams = createRoute({ getParentRoute, path: "/examens", component: ExamsPage });
+const reports = createRoute({ getParentRoute, path: "/rapports", component: ReportsPage });
 const alerts = createRoute({ getParentRoute, path: "/alertes", component: AlertsPage });
 const device = createRoute({
   getParentRoute,
@@ -73,6 +77,8 @@ const users = createRoute({ getParentRoute, path: "/comptes", component: UsersPa
 
 export const router = createRouter({
   routeTree: root.addChildren([
+    exams,
+    reports,
     rooms,
     room,
     editor,

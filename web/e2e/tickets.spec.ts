@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { devices, expect, test } from "@playwright/test";
 import { firstSignIn, signIn, signOut, watchConsole } from "./helpers";
 
@@ -123,5 +125,83 @@ test("from the QR code on a phone to the end of the repair", async ({ page, brow
   await page.getByRole("button", { name: "Fermés" }).click();
   await expect(page.getByRole("link", { name: /SIM1-PC01.*Panne réparée/ })).toBeVisible();
 
+  expect(problems).toEqual([]);
+});
+
+test("a room is checked before an exam, then the report is exported in Arabic", async ({
+  page,
+}, info) => {
+  test.setTimeout(90_000);
+  const problems = watchConsole(page);
+  // The power is back since rooms.spec.ts.
+  execFileSync("docker", ["start", process.env.LABPULSE_SIMULATOR ?? ""]);
+  await page.goto("/salles/SIM1");
+  await firstSignIn(page, "examens@ecole.ma");
+  await expect(page.getByRole("button", { name: "En ligne 6" })).toBeVisible({ timeout: 40_000 });
+
+  await page.getByRole("link", { name: "Examens" }).click();
+  await page.getByLabel("Salle").selectOption({ label: "Salle de test" });
+  await page.getByRole("button", { name: "Lancer le contrôle" }).click();
+  await expect(page.getByText("Prêts : 6 sur 6")).toBeVisible();
+  await expect(page.getByText("Tous les postes sont prêts.")).toBeVisible();
+
+  // One computer is taken away for repair.
+  await page.getByRole("link", { name: "Salles" }).click();
+  await page.getByRole("link", { name: /Salle de test SIM1/ }).click();
+  await page.getByRole("link", { name: "PC03" }).click();
+  await page.getByRole("button", { name: "Mettre en maintenance" }).click();
+  await expect(page.getByRole("button", { name: "Remettre en service" })).toBeVisible();
+
+  // Tomorrow's exam.
+  await page.getByRole("link", { name: "Examens" }).click();
+  await page.getByRole("button", { name: "Annoncer un examen" }).click();
+  const tomorrow = await page.evaluate(() => {
+    const d = new Date(Date.now() + 24 * 3600_000);
+    const two = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Nom de l'examen").fill("Examen régional");
+  await dialog.getByLabel("Salle").selectOption({ label: "Salle de test" });
+  await dialog.getByLabel("Début").fill(`${tomorrow}T09:00`);
+  await dialog.getByLabel("Fin").fill(`${tomorrow}T11:00`);
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Bientôt ou en cours")).toBeVisible();
+  await page.getByRole("button", { name: "Contrôler", exact: true }).click();
+  await page.getByRole("button", { name: "Refaire le contrôle" }).click();
+  await expect(page.getByText("Prêts : 5 sur 6")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "SIM1-PC03" })).toContainText(
+    "En maintenance",
+  );
+  await expect(page.getByText(/Dernier contrôle : 5 sur 6/)).toBeVisible();
+
+  // The keyboard ticket of the old phone, normal until now, has become urgent.
+  await page.getByRole("link", { name: /^Tickets/ }).click();
+  await expect(page.getByRole("link", { name: /SIM1-PC01.*Clavier/ })).toContainText("P2 Urgent");
+  await expect(page.getByRole("link", { name: /SIM1-PC01.*Clavier/ })).toContainText(
+    "Examen bientôt",
+  );
+
+  // The report, in Arabic.
+  await page.getByRole("link", { name: "Rapports" }).click();
+  await expect(page.getByRole("heading", { name: "Postes à surveiller" })).toBeVisible();
+  await page.getByLabel("Langue du fichier").selectOption("ar");
+  for (const [button, extension, start] of [
+    ["Télécharger en PDF", "pdf", "%PDF-"],
+    ["Télécharger en Excel", "xlsx", "PK"],
+  ] as const) {
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: button }).click(),
+    ]);
+    expect(file.suggestedFilename()).toMatch(
+      new RegExp(`^labpulse_\\d{4}-\\d\\d-\\d\\d_\\d{4}-\\d\\d-\\d\\d\\.${extension}$`),
+    );
+    const path = info.outputPath(`report.${extension}`);
+    await file.saveAs(path);
+    const data = readFileSync(path);
+    expect(data.subarray(0, start.length).toString()).toBe(start);
+    expect(data.length).toBeGreaterThan(5_000);
+  }
   expect(problems).toEqual([]);
 });

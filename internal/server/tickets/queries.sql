@@ -73,3 +73,11 @@ WHERE t.id = r.ticket_id AND t.closed_at < sqlc.arg(before)::timestamptz AND (r.
 
 -- name: ErasePhotos :execrows
 DELETE FROM ticket_attachments a USING tickets t WHERE t.id = a.ticket_id AND t.closed_at < sqlc.arg(before)::timestamptz;
+
+-- name: TicketsDuring :many
+-- Tickets that were open at some moment of a period.
+SELECT * FROM tickets WHERE created_at < sqlc.arg(until)::timestamptz AND (closed_at IS NULL OR closed_at >= sqlc.arg(since)::timestamptz)
+ORDER BY created_at, id;
+
+-- name: RepairsByDevice :many
+SELECT device_id, count(*) AS repairs FROM tickets WHERE outcome = 'fixed' AND closed_at > sqlc.arg(since)::timestamptz GROUP BY device_id;

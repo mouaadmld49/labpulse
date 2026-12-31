@@ -174,3 +174,6 @@ SELECT qr_code FROM devices WHERE id = $1;
 
 -- name: SetQRCode :exec
 UPDATE devices SET qr_code = $2 WHERE id = $1;
+
+-- name: LatestInventories :many
+SELECT DISTINCT ON (device_id) device_id, components FROM hardware_inventories ORDER BY device_id, last_received_at DESC;

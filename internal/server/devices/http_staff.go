@@ -404,8 +404,8 @@ const (
 )
 
 // stream sends changes as Server-Sent Events: "devices" with a list of computers,
-// "structure" when everything must be read again, "alerts" or "tickets"
-// for these only, and "ping" so that the browser
+// "structure" when everything must be read again, "alerts", "tickets"
+// or "exams" for these only, and "ping" so that the browser
 // can tell a quiet room from a broken connection.
 func (h *StaffHTTP) stream(w http.ResponseWriter, r *http.Request) {
 	viewer := h.guard.Viewer(r.Context())
@@ -463,6 +463,9 @@ func (h *StaffHTTP) stream(w http.ResponseWriter, r *http.Request) {
 			}
 			if ok && u.Tickets {
 				ok = send("tickets", nil)
+			}
+			if ok && u.Exams {
+				ok = send("exams", nil)
 			}
 		case <-ping.C:
 			ok = send("ping", nil)

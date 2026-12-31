@@ -62,6 +62,47 @@ func (q *Queries) AddIncidentDevice(ctx context.Context, arg AddIncidentDevicePa
 	return err
 }
 
+const alertsDuring = `-- name: AlertsDuring :many
+SELECT id, device_id, rule, severity, details, label, room_id, opened_at, resolved_at, acknowledged_at, acknowledged_by FROM alerts WHERE opened_at >= $1::timestamptz AND opened_at < $2::timestamptz ORDER BY opened_at, id
+`
+
+type AlertsDuringParams struct {
+	Since time.Time
+	Until time.Time
+}
+
+func (q *Queries) AlertsDuring(ctx context.Context, arg AlertsDuringParams) ([]Alert, error) {
+	rows, err := q.db.Query(ctx, alertsDuring, arg.Since, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Alert
+	for rows.Next() {
+		var i Alert
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Rule,
+			&i.Severity,
+			&i.Details,
+			&i.Label,
+			&i.RoomID,
+			&i.OpenedAt,
+			&i.ResolvedAt,
+			&i.AcknowledgedAt,
+			&i.AcknowledgedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deviceAlerts = `-- name: DeviceAlerts :many
 SELECT id, device_id, rule, severity, details, label, room_id, opened_at, resolved_at, acknowledged_at, acknowledged_by FROM alerts WHERE device_id = $1 ORDER BY resolved_at IS NOT NULL, opened_at DESC LIMIT 20
 `
@@ -88,6 +129,40 @@ func (q *Queries) DeviceAlerts(ctx context.Context, deviceID uuid.UUID) ([]Alert
 			&i.AcknowledgedAt,
 			&i.AcknowledgedBy,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const incidentsDuring = `-- name: IncidentsDuring :many
+SELECT room_id, opened_at FROM incidents WHERE opened_at >= $1::timestamptz AND opened_at < $2::timestamptz ORDER BY opened_at
+`
+
+type IncidentsDuringParams struct {
+	Since time.Time
+	Until time.Time
+}
+
+type IncidentsDuringRow struct {
+	RoomID   uuid.UUID
+	OpenedAt time.Time
+}
+
+func (q *Queries) IncidentsDuring(ctx context.Context, arg IncidentsDuringParams) ([]IncidentsDuringRow, error) {
+	rows, err := q.db.Query(ctx, incidentsDuring, arg.Since, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IncidentsDuringRow
+	for rows.Next() {
+		var i IncidentsDuringRow
+		if err := rows.Scan(&i.RoomID, &i.OpenedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

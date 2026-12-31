@@ -1,6 +1,7 @@
 package tickets
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -27,8 +28,14 @@ type People interface {
 	Assignable(ctx context.Context) ([]Person, error)
 }
 
+// Exams tells which rooms must be ready soon.
+type Exams interface {
+	NearRooms(ctx context.Context) (map[uuid.UUID]bool, error)
+}
+
 // Service holds the ticket rules.
 type Service struct {
+	exams     Exams
 	db        *platform.DB
 	computers Computers
 	people    People
@@ -41,10 +48,10 @@ type Service struct {
 }
 
 // NewService builds the service.
-func NewService(db *platform.DB, computers Computers, people People, outbox *platform.Outbox, clock platform.Clock) *Service {
+func NewService(db *platform.DB, computers Computers, people People, exams Exams, outbox *platform.Outbox, clock platform.Clock) *Service {
 	const window = 10 * time.Minute
 	return &Service{
-		db: db, computers: computers, people: people, outbox: outbox, clock: clock,
+		exams: exams, db: db, computers: computers, people: people, outbox: outbox, clock: clock,
 		// A whole class may share one address, and several pupils one computer.
 		perComputer: platform.NewLimiter(clock, 8, window),
 		perAddress:  platform.NewLimiter(clock, 40, window),
@@ -295,15 +302,73 @@ func (s *Service) List(ctx context.Context, v devices.Viewer, f Filter) ([]Ticke
 		}
 		return toTickets(s.q(ctx).ListClosedTickets(ctx, p))
 	}
-	all, err := toTickets(s.q(ctx).ListOpenTickets(ctx))
+	all, err := s.open(ctx)
 	return slices.DeleteFunc(all, func(t Ticket) bool {
 		return !a.sees(t) || f.Room != nil && (t.Room == nil || *t.Room != *f.Room) || f.Mine && (t.Assignee == nil || *t.Assignee != v.ID)
 	}), err
 }
 
+// open returns the open tickets, sorted by the priority of the moment.
+func (s *Service) open(ctx context.Context) ([]Ticket, error) {
+	all, err := toTickets(s.q(ctx).ListOpenTickets(ctx))
+	if err != nil {
+		return nil, err
+	}
+	if err := s.raise(ctx, all); err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(all, func(a, b Ticket) int {
+		return cmp.Or(a.Priority-b.Priority, a.CreatedAt.Compare(b.CreatedAt))
+	})
+	return all, nil
+}
+
+// raise applies the end of 7.9 to open tickets.
+func (s *Service) raise(ctx context.Context, list []Ticket) error {
+	near, err := s.exams.NearRooms(ctx)
+	for i := range list {
+		if t := &list[i]; t.Status != Closed && t.Room != nil && near[*t.Room] {
+			t.Priority, t.ExamSoon = raised(t.Priority), true
+		}
+	}
+	return err
+}
+
+// UrgentDevices returns the computers with an open P1 or P2 ticket, before any
+// raise: a check made early or late gives the same answer.
+func (s *Service) UrgentDevices(ctx context.Context) (map[uuid.UUID]bool, error) {
+	all, err := toTickets(s.q(ctx).ListOpenTickets(ctx))
+	out := map[uuid.UUID]bool{}
+	for _, t := range all {
+		if t.Priority <= 2 {
+			out[t.Device] = true
+		}
+	}
+	return out, err
+}
+
+// During returns the tickets open at some moment between two dates.
+func (s *Service) During(ctx context.Context, since, until time.Time) ([]Ticket, error) {
+	return toTickets(s.q(ctx).TicketsDuring(ctx, ticketsdb.TicketsDuringParams{Since: since, Until: until}))
+}
+
+// RepairsByDevice is Repairs for every computer.
+func (s *Service) RepairsByDevice(ctx context.Context) (map[uuid.UUID]int, error) {
+	rows, err := s.q(ctx).RepairsByDevice(ctx, s.clock.Now().Add(-repairWindow))
+	out := map[uuid.UUID]int{}
+	for _, r := range rows {
+		out[r.DeviceID] = int(r.Repairs)
+	}
+	return out, err
+}
+
 // OfDevice returns the latest tickets of a computer that v may see.
 func (s *Service) OfDevice(ctx context.Context, device uuid.UUID) ([]Ticket, error) {
-	return toTickets(s.q(ctx).ListDeviceTickets(ctx, device))
+	list, err := toTickets(s.q(ctx).ListDeviceTickets(ctx, device))
+	if err != nil {
+		return nil, err
+	}
+	return list, s.raise(ctx, list)
 }
 
 // Repairs counts the confirmed breakdowns of the last 90 days, for the health score.
@@ -326,7 +391,11 @@ func (s *Service) Get(ctx context.Context, v devices.Viewer, id uuid.UUID) (Full
 	if err != nil {
 		return Full{}, err
 	}
-	out := Full{Ticket: t, Events: []Event{}, Reports: []Report{}, Photos: []uuid.UUID{}}
+	one := []Ticket{t}
+	if err := s.raise(ctx, one); err != nil {
+		return Full{}, err
+	}
+	out := Full{Ticket: one[0], Events: []Event{}, Reports: []Report{}, Photos: []uuid.UUID{}}
 	events, err := s.q(ctx).ListEvents(ctx, id)
 	if err != nil {
 		return Full{}, err

@@ -1,6 +1,6 @@
 # Sécurité
 
-Ébauche, à jour de la phase 5. Le modèle de menaces complet, avec le cas « serveur compromis », sera écrit en phase 7.
+Ébauche, à jour de la phase 6. Le modèle de menaces complet, avec le cas « serveur compromis », sera écrit en phase 7.
 
 ## En place
 
