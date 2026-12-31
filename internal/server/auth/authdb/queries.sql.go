@@ -266,6 +266,37 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 	return err
 }
 
+const listAssignable = `-- name: ListAssignable :many
+SELECT id, display_name, role FROM users
+WHERE disabled_at IS NULL AND role IN ('admin', 'manager', 'technician') ORDER BY display_name, id
+`
+
+type ListAssignableRow struct {
+	ID          uuid.UUID
+	DisplayName string
+	Role        string
+}
+
+func (q *Queries) ListAssignable(ctx context.Context) ([]ListAssignableRow, error) {
+	rows, err := q.db.Query(ctx, listAssignable)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAssignableRow
+	for rows.Next() {
+		var i ListAssignableRow
+		if err := rows.Scan(&i.ID, &i.DisplayName, &i.Role); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT id, email, display_name, role, password_hash, totp_secret, totp_enabled_at, totp_last_step, disabled_at, created_at, updated_at FROM users WHERE email > $1::text ORDER BY email LIMIT $2
 `

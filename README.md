@@ -2,7 +2,7 @@
 
 Surveillance et maintenance des salles informatiques, sur le réseau local et sans Internet.
 
-Aujourd'hui (phase 4) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes et score de santé. Le signalement par QR code et les tickets arrivent en phase 5. Voir [docs/PLAN.md](docs/PLAN.md).
+Aujourd'hui (phase 5) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes, signalement par QR code et tickets. Le mode examen et les rapports arrivent en phase 6. Voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Essayer sur ton ordinateur
 
@@ -77,6 +77,19 @@ make simulate n=100 scenario=all duration=5m
 Scénarios : `normal`, `overheat` (surchauffe), `memory` (mémoire saturée), `disk-full` (disque qui se remplit), `smart-failure` (disque en panne), `hardware-change` (disque remplacé), `room-outage` (coupure de la salle 1 puis retour), `wrong-clock` (horloge fausse), `all`.
 
 Pour voir les alertes : la salle doit être ouverte à l'heure de l'essai (bouton **Alertes et horaires** de la salle). La surchauffe et la mémoire demandent une dizaine de minutes, comme en vrai. `hardware-change` compare avec un essai précédent : lance d'abord `normal` une minute.
+
+## Essayer un QR code avec un téléphone
+
+Le téléphone doit être sur le **même Wi-Fi** que l'ordinateur. `localhost` ne marche que sur l'ordinateur lui-même : il faut donner l'adresse de ton PC.
+
+1. Dans PowerShell, tape `ipconfig` et note l'« Adresse IPv4 », par exemple `192.168.1.20`.
+2. Dans le fichier `.env`, remplace `LABPULSE_HOST=localhost` par `LABPULSE_HOST=192.168.1.20`.
+3. Relance `make dev`. Si Windows demande une autorisation réseau, accepte pour les réseaux privés.
+4. Ouvre une salle, puis **Étiquettes QR**. Scanne un code à l'écran avec le téléphone.
+
+Si la page ne s'ouvre pas : le Wi-Fi « invité » isole souvent les téléphones, et le pare-feu de Windows peut bloquer le port 8480.
+
+**Avant d'imprimer toutes les étiquettes**, réserve une adresse fixe pour le serveur dans ta box ou ton routeur. Si l'adresse change, il faut tout réimprimer.
 
 ## Compte bloqué
 

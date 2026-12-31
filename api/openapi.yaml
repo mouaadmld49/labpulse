@@ -486,10 +486,167 @@ paths:
       responses:
         "204": { description: Done }
         default: { $ref: "#/components/responses/Problem" }
+  /tickets:
+    get:
+      operationId: listTickets
+      summary: Open tickets, the most urgent first, or closed ones
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, closed] } }
+        - { name: room, in: query, schema: { type: string, format: uuid } }
+        - { name: mine, in: query, schema: { type: boolean } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Tickets
+          content: { application/json: { schema: { $ref: "#/components/schemas/TicketPage" } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createTicket
+      summary: Open a ticket, or join the one already open for the same problem
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [deviceId, kind, comment, rule], properties: { deviceId: { type: string, format: uuid }, kind: { $ref: "#/components/schemas/TicketKind" }, comment: { type: string }, rule: { type: string } } } } }
+      responses:
+        "201":
+          description: Ticket
+          content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/people:
+    get:
+      operationId: listPeople
+      summary: Who can be given a ticket
+      responses:
+        "200":
+          description: People
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Person" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}:
+    get:
+      operationId: getTicket
+      summary: A ticket and its history
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Ticket
+          content: { application/json: { schema: { $ref: "#/components/schemas/TicketDetail" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/photos:
+    post:
+      operationId: addPhoto
+      summary: Add a photo (JPEG or PNG, 5 MB)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { image/*: { schema: { type: string, format: binary } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/photos/{photo}:
+    get:
+      operationId: getPhoto
+      summary: A photo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: photo, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Photo
+          content: { image/jpeg: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/comments:
+    post:
+      operationId: commentTicket
+      summary: Add a note
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [text], properties: { text: { type: string } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/assignee:
+    put:
+      operationId: assignTicket
+      summary: Give the ticket to somebody, or to nobody
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [userId], properties: { userId: { type: string, format: uuid, nullable: true } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/priority:
+    put:
+      operationId: setTicketPriority
+      summary: Change impact and urgency (administrator, manager)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [impact, urgency], properties: { impact: { type: integer }, urgency: { type: integer } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/start:
+    post:
+      operationId: startTicket
+      summary: Begin the work
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/close:
+    post:
+      operationId: closeTicket
+      summary: End the ticket
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [outcome, text], properties: { outcome: { type: string, enum: [fixed, no_fault] }, text: { type: string } } } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /tickets/{id}/reopen:
+    post:
+      operationId: reopenTicket
+      summary: Continue a closed ticket
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/tickets:
+    get:
+      operationId: listDeviceTickets
+      summary: Latest tickets of a computer
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Tickets
+          content: { application/json: { schema: { $ref: "#/components/schemas/TicketPage" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /rooms/{id}/qr-codes:
+    get:
+      operationId: listQrCodes
+      summary: QR codes to print (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Codes
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { type: object, additionalProperties: false, required: [label, url], properties: { label: { type: string }, url: { type: string } } } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
   /stream:
     get:
       operationId: stream
-      summary: Live changes. Events - devices (array of Device), structure, alerts, ping
+      summary: Live changes. Events - devices (array of Device), structure, alerts, tickets, ping
       responses:
         "200":
           description: Server-Sent Events
@@ -638,9 +795,96 @@ components:
             additionalProperties: false
             required: [reason, points]
             properties:
-              reason: { type: string, enum: [disk_full, ram_high, temp_high, temp_abnormal, disk_forecast, smart_failing, hardware_changed, unreachable, age] }
+              reason: { type: string, enum: [disk_full, ram_high, temp_high, temp_abnormal, disk_forecast, smart_failing, hardware_changed, unreachable, age, repairs] }
               points: { type: integer }
         alerts: { type: array, items: { $ref: "#/components/schemas/Alert" } }
+    TicketKind:
+      type: string
+      enum: [screen, input, no_boot, disk, network, other]
+    Ticket:
+      type: object
+      additionalProperties: false
+      required: [id, number, deviceId, label, roomId, kind, source, status, impact, urgency, priority, assigneeId, createdAt, closedAt, outcome]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, format: int64 }
+        deviceId: { type: string, format: uuid }
+        label: { type: string }
+        roomId: { type: string, format: uuid, nullable: true }
+        kind: { $ref: "#/components/schemas/TicketKind" }
+        source: { type: string, enum: [qr, staff, alert] }
+        status: { type: string, enum: [open, in_progress, closed] }
+        impact: { type: integer }
+        urgency: { type: integer }
+        priority: { type: integer }
+        assigneeId: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        outcome: { type: string, enum: [fixed, no_fault], nullable: true }
+    TicketDetail:
+      type: object
+      additionalProperties: false
+      required: [id, number, deviceId, label, roomId, kind, source, status, impact, urgency, priority, assigneeId, createdAt, closedAt, outcome, events, reports, photos]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, format: int64 }
+        deviceId: { type: string, format: uuid }
+        label: { type: string }
+        roomId: { type: string, format: uuid, nullable: true }
+        kind: { $ref: "#/components/schemas/TicketKind" }
+        source: { type: string, enum: [qr, staff, alert] }
+        status: { type: string, enum: [open, in_progress, closed] }
+        impact: { type: integer }
+        urgency: { type: integer }
+        priority: { type: integer }
+        assigneeId: { type: string, format: uuid, nullable: true }
+        createdAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        outcome: { type: string, enum: [fixed, no_fault], nullable: true }
+        events: { type: array, items: { $ref: "#/components/schemas/TicketEvent" } }
+        reports:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [at, name, comment]
+            properties:
+              at: { type: string, format: date-time }
+              name: { type: string }
+              comment: { type: string }
+        photos: { type: array, items: { type: string, format: uuid } }
+    TicketEvent:
+      type: object
+      additionalProperties: false
+      required: [at, actor, kind, details]
+      properties:
+        at: { type: string, format: date-time }
+        actor: { type: string, description: Empty for a visitor }
+        kind: { type: string, enum: [created, reported, photo, comment, assigned, unassigned, started, priority, closed, reopened] }
+        details:
+          type: object
+          additionalProperties: false
+          properties:
+            text: { type: string }
+            person: { type: string }
+            priority: { type: integer }
+            outcome: { type: string, enum: [fixed, no_fault] }
+            rule: { type: string }
+    TicketPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Ticket" } }
+        nextCursor: { type: string, nullable: true }
+    Person:
+      type: object
+      additionalProperties: false
+      required: [id, name, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
     DeviceState:
       type: string
       enum: [maintenance, unreachable, alert, "off", online]

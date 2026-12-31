@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"time"
 	_ "time/tzdata" // the container has no time zones of its own
@@ -20,6 +21,7 @@ import (
 	"labpulse/internal/server/devices"
 	"labpulse/internal/server/ingest"
 	"labpulse/internal/server/platform"
+	"labpulse/internal/server/tickets"
 )
 
 // App is the assembled application.
@@ -29,6 +31,7 @@ type App struct {
 	Ingest  *ingest.Service
 	Alerts  *alerts.Service
 	Outbox  *platform.Outbox
+	Tickets *tickets.Service
 	Handler chi.Router
 }
 
@@ -43,6 +46,7 @@ func (a *App) Run(ctx context.Context) {
 	wg.Go(func() { every(ctx, time.Minute, "alerts", a.Alerts.EvaluateMeasures) })
 	wg.Go(func() { every(ctx, time.Hour, "disk forecasts", a.Alerts.EvaluateForecasts) })
 	wg.Go(func() { every(ctx, time.Second, "events", ignoreCount(a.Outbox.Deliver)) })
+	wg.Go(func() { every(ctx, time.Hour, "visitor data", a.Tickets.Erase) })
 	wg.Go(func() { every(ctx, time.Hour, "old events", a.Outbox.Clean) })
 	wg.Go(func() { every(ctx, time.Minute, "hourly summary", ignoreCount(a.Ingest.Summarise)) })
 	wg.Go(func() { every(ctx, time.Hour, "partitions", a.Ingest.Maintain) })
@@ -85,7 +89,15 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 	outbox := platform.NewOutbox(db, clock)
 	watch := alerts.NewService(db, computers, metrics, outbox, log, clock)
 	computers.SetAlertSource(watch)
-	outbox.Handle(func(context.Context, platform.Event) error { computers.AnnounceAlerts(); return nil })
+	repairs := tickets.NewService(db, computers, colleagues{accounts}, outbox, clock)
+	outbox.Handle(func(_ context.Context, e platform.Event) error {
+		if strings.HasPrefix(e.Type, "Ticket") {
+			computers.AnnounceTickets()
+		} else {
+			computers.AnnounceAlerts()
+		}
+		return nil
+	})
 
 	people := auth.NewHTTP(accounts, cfg.TrustProxy)
 	viewer := func(ctx context.Context) devices.Viewer {
@@ -122,7 +134,7 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 		devices.NewStaffHTTP(computers, devices.Guard{
 			View: view, Maintain: people.Require(auth.PermMaintain), Manage: people.Require(auth.PermManageRooms),
 			Viewer: viewer, StillAllowed: people.StillAllowed(auth.PermView),
-		}, devices.Address{PublicURL: cfg.PublicURL, CAURL: cfg.CAURL}).Routes(r)
+		}, devices.Address{PublicURL: cfg.PublicURL, CAURL: cfg.CAURL, QRURL: cfg.QRURL}).Routes(r)
 		alerts.NewHTTP(watch, alerts.Guard{
 			View: view, Handle: people.Require(auth.PermHandleAlerts), Manage: people.Require(auth.PermManageRooms),
 			Viewer: viewer, Name: func(ctx context.Context) string { return auth.CurrentUser(ctx).DisplayName },
@@ -130,15 +142,27 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 				d, _, err := computers.Device(ctx, viewer(ctx), id)
 				return d.PurchaseYear, err
 			},
+			Repairs: repairs.Repairs,
+		}).Routes(r)
+		tickets.NewHTTP(repairs, tickets.Guard{
+			View: view, Viewer: viewer, Actor: func(ctx context.Context) tickets.Actor {
+				u := auth.CurrentUser(ctx)
+				return tickets.Actor{
+					ID: u.ID, Name: u.DisplayName,
+					Works: u.Role.Can(auth.PermWorkTickets), Manages: u.Role.Can(auth.PermOrganiseTickets),
+				}
+			},
+			SeesDevice: func(ctx context.Context, id uuid.UUID) error { return computers.Sees(ctx, viewer(ctx), id) },
 		}).Routes(r)
 		metrics.StaffRoutes(r, ingest.Staff{View: view, Sees: func(ctx context.Context, id uuid.UUID) error {
 			return computers.Sees(ctx, viewer(ctx), id)
 		}})
 	})
+	tickets.NewPublic(repairs, cfg.TrustProxy).Routes(r)
 	agents := devices.NewHTTP(computers)
 	agents.Routes(r)
 	metrics.Routes(r, ingest.Agents{Require: agents.RequireAgent, DeviceID: devices.DeviceID})
-	return &App{Auth: accounts, Devices: computers, Ingest: metrics, Alerts: watch, Outbox: outbox, Handler: r}, nil
+	return &App{Auth: accounts, Devices: computers, Ingest: metrics, Alerts: watch, Outbox: outbox, Tickets: repairs, Handler: r}, nil
 }
 
 func recoverPanics(next http.Handler) http.Handler {
@@ -154,4 +178,16 @@ func recoverPanics(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(w, r)
 	})
+}
+
+// colleagues gives the tickets module the people it may assign.
+type colleagues struct{ accounts *auth.Service }
+
+func (c colleagues) Assignable(ctx context.Context) ([]tickets.Person, error) {
+	list, err := c.accounts.Colleagues(ctx)
+	out := make([]tickets.Person, len(list))
+	for i, p := range list {
+		out[i] = tickets.Person{ID: p.ID, Name: p.Name, Role: string(p.Role)}
+	}
+	return out, err
 }

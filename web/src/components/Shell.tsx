@@ -6,6 +6,7 @@ import { PasswordDialog } from "../features/account/PasswordDialog";
 import { alertsQuery } from "../features/alerts/queries";
 import { useLogout, UserContext } from "../features/auth/session";
 import { unplacedQuery } from "../features/rooms/queries";
+import { openTicketsQuery } from "../features/tickets/queries";
 import { useI18n } from "../i18n";
 import type { User } from "../lib/api";
 import { useFormat } from "../lib/format";
@@ -14,7 +15,7 @@ import { Logo } from "./Logo";
 import { Preferences } from "./Preferences";
 
 const linkClass =
-  "flex min-h-11 items-center gap-1.5 border-b-2 border-transparent px-1 font-medium text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink";
+  "flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-1 font-medium text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink";
 const itemClass =
   "flex min-h-11 cursor-pointer items-center rounded px-3 outline-none data-highlighted:bg-accent-soft";
 
@@ -69,6 +70,17 @@ function AlertsLink() {
   );
 }
 
+function TicketsLink() {
+  const { t } = useI18n();
+  const { data } = useQuery(openTicketsQuery);
+  return (
+    <Link to="/tickets" className={linkClass}>
+      {t("nav.tickets")}
+      <Count value={data?.length ?? 0} />
+    </Link>
+  );
+}
+
 function UnplacedLink() {
   const { t } = useI18n();
   const { data } = useQuery(unplacedQuery);
@@ -94,7 +106,7 @@ export function Shell({ user }: { user: User }) {
       >
         {t("app.skip")}
       </a>
-      <header className="border-b border-line bg-surface">
+      <header className="border-b print:hidden border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 pt-3 sm:px-6">
           <Logo />
           <div className="ms-auto flex flex-wrap items-center gap-1">
@@ -106,6 +118,7 @@ export function Shell({ user }: { user: User }) {
               {t("nav.rooms")}
             </Link>
             <AlertsLink />
+            <TicketsLink />
             {user.role === "admin" && (
               <>
                 <UnplacedLink />
@@ -122,7 +135,11 @@ export function Shell({ user }: { user: User }) {
           {t("live.lost", { time: f.time(lostSince) })}
         </p>
       )}
-      <main id="content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main
+        id="content"
+        tabIndex={-1}
+        className="mx-auto max-w-6xl px-4 py-8 sm:px-6 print:max-w-none print:p-0"
+      >
         <Outlet />
       </main>
     </UserContext>

@@ -420,3 +420,20 @@ func (s *Service) record(ctx context.Context, actor *uuid.UUID, action string, t
 		Actor: actor, Action: action, TargetType: "user", TargetID: target.String(), Details: details,
 	})
 }
+
+// Colleague is a person who can be given work.
+type Colleague struct {
+	ID   uuid.UUID
+	Name string
+	Role Role
+}
+
+// Colleagues lists the active accounts that can work on a ticket.
+func (s *Service) Colleagues(ctx context.Context) ([]Colleague, error) {
+	rows, err := s.repo.q(ctx).ListAssignable(ctx)
+	out := make([]Colleague, len(rows))
+	for i, r := range rows {
+		out[i] = Colleague{r.ID, r.DisplayName, Role(r.Role)}
+	}
+	return out, err
+}

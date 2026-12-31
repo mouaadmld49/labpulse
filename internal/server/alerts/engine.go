@@ -386,7 +386,7 @@ func (s *Service) evaluateRoom(ctx context.Context, current situation, room uuid
 				continue
 			}
 			if !c.LostAt.Before(n.OpenedAt.Add(-groupWindow)) {
-				if err := s.repo.addToIncident(ctx, n.ID, c.ID); err != nil {
+				if err := s.joinIncident(ctx, n.Incident, c.ID); err != nil {
 					return err
 				}
 				continue

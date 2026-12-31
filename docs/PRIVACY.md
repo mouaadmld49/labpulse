@@ -23,6 +23,18 @@ Un test automatique (`internal/protocol/protocol_test.go`) compare chaque champ 
 | Annonce d'arrêt ou de veille | Distinguer un arrêt normal d'une panne | Dernière valeur seulement |
 | Alertes, incidents et année d'achat | Suivre les pannes de chaque poste | Tant que le poste est enregistré ; **durée à confirmer avec le juriste** |
 
+## Signalements des visiteurs
+
+| Donnée | But | Conservation |
+|---|---|---|
+| Nom (facultatif) | Demander une précision | 90 jours |
+| Commentaire et photo (facultatifs) | Comprendre la panne | 90 jours après la fermeture du ticket |
+| Type de problème, poste, date | Suivre les réparations | Tant que le poste est enregistré |
+
+La page demande de ne photographier personne. Le lieu et la date cachés dans une photo sont supprimés à la réception. L'adresse IP du téléphone limite les abus : elle reste en mémoire et n'est pas enregistrée.
+
+Les commentaires du personnel font partie de l'historique et ne s'effacent pas : il ne faut pas y écrire d'information sur une personne.
+
 ## Comptes du personnel
 
 Nom, adresse e-mail, rôle, et journal des actions d'administration. But : sécurité et suivi. Durée de conservation : **à décider avec l'établissement**.

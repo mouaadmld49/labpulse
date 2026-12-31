@@ -1,0 +1,28 @@
+/* Simple rules only: this page must work on phones that are ten years old. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3f4f1; color: #1b1d2a; font: 18px/1.5 system-ui, -apple-system, Roboto, "Noto Sans Arabic", sans-serif; }
+header, main { max-width: 32rem; margin: 0 auto; padding: 14px 16px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+header p { margin: 0; }
+a { color: #4338b8; padding: 10px 0; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 14px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+.kinds { display: flex; flex-wrap: wrap; margin: -6px; }
+.kinds label { width: 50%; padding: 6px; position: relative; cursor: pointer; }
+.kinds input { position: absolute; opacity: 0; top: 50%; left: 50%; }
+.kinds span { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  height: 100%; min-height: 128px; padding: 12px 8px; background: #fff; border: 3px solid #7d8290; border-radius: 10px; font-weight: 600; line-height: 1.25; }
+.kinds input:checked + span { background: #4338b8; border-color: #4338b8; color: #fff; }
+.kinds input:focus + span { outline: 3px solid #f2b632; outline-offset: 2px; }
+svg { width: 48px; height: 48px; margin-bottom: 8px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+details { margin: 18px 0; }
+summary { cursor: pointer; padding: 10px 0; color: #4338b8; font-weight: 600; }
+details label { display: block; margin-top: 12px; font-weight: 600; }
+details input, textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; color: inherit; background: #fff; border: 1px solid #7d8290; border-radius: 6px; }
+.hint { margin: 4px 0 0; font-size: 15px; color: #585c6e; }
+button { width: 100%; min-height: 58px; font: inherit; font-size: 20px; font-weight: 600; color: #fff; background: #4338b8; border: 0; border-radius: 10px; }
+button:disabled { opacity: .6; }
+.error { background: #fbeaeb; color: #a82531; padding: 12px; border-radius: 6px; margin: 0 0 14px; }
+.done { text-align: center; padding-top: 18vh; }
+.done svg { width: 84px; height: 84px; stroke: #0b6b36; }

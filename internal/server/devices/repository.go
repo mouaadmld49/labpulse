@@ -58,7 +58,7 @@ func (r repository) roomIDByCode(ctx context.Context, code string) (*uuid.UUID, 
 
 // insertDevice returns the short code, and whether the wanted code was free.
 func (r repository) insertDevice(ctx context.Context, id uuid.UUID, code string, room *uuid.UUID, os string, now time.Time) (string, bool, error) {
-	p := devicesdb.InsertDeviceParams{ID: id, Os: os, EnrolledAt: now, RoomID: room}
+	p := devicesdb.InsertDeviceParams{ID: id, Os: os, EnrolledAt: now, RoomID: room, QrCode: newQRCode()}
 	if code != "" {
 		p.Code = &code
 	}

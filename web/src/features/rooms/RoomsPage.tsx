@@ -7,6 +7,8 @@ import type { Room } from "../../lib/api";
 import { IncidentItem, listClass } from "../alerts/AlertItems";
 import { alertsQuery } from "../alerts/queries";
 import { useUser } from "../auth/session";
+import { openTicketsQuery } from "../tickets/queries";
+import { TicketList } from "../tickets/TicketList";
 import { roomsQuery } from "./queries";
 import { RoomDialog } from "./RoomDialog";
 import { bySeverity, countStates, fills, isProblem, StateIcon, states } from "./state";
@@ -77,6 +79,8 @@ export function RoomsPage() {
   const rooms = useQuery(roomsQuery);
   const alerts = useQuery(alertsQuery);
   const incidents = alerts.data?.incidents ?? [];
+  const tickets = useQuery(openTicketsQuery);
+  const urgent = tickets.data?.filter((x) => x.priority <= 2) ?? [];
   const [adding, setAdding] = useState(false);
   const isAdmin = user.role === "admin";
 
@@ -106,6 +110,12 @@ export function RoomsPage() {
                 <IncidentItem key={n.id} incident={n} />
               ))}
             </ul>
+          </section>
+        )}
+        {urgent.length > 0 && (
+          <section className="mt-6">
+            <h2 className="mb-3 text-lg font-semibold">{t("tickets.urgent")}</h2>
+            <TicketList tickets={urgent.slice(0, 5)} />
           </section>
         )}
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

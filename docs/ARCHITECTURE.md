@@ -8,7 +8,7 @@ Navigateur ───── HTTPS ──┐
 Agent sur un PC ─ HTTPS ─┘      └── fichiers de l'interface
 ```
 
-Seul Caddy a un port ouvert. La base est sur un réseau Docker sans accès extérieur.
+Seul Caddy a des ports ouverts : 8443 en HTTPS pour tout, et 8480 en HTTP pour la page du QR code uniquement. La base est sur un réseau Docker sans accès extérieur.
 
 ## Modules présents
 
@@ -20,6 +20,7 @@ Seul Caddy a un port ouvert. La base est sur un réseau Docker sans accès exté
 | `internal/server/devices` | Salles et plans, postes, clés d'installation, présence, inventaires, états en direct |
 | `internal/server/ingest` | Mesures : réception, résumés par heure, courbes, suppression des anciennes |
 | `internal/server/alerts` | Règles d'alerte (`algorithms.go`), incidents de salle, score de santé, réglages par salle |
+| `internal/server/tickets` | Page du QR code, tickets, photos, effacement des données des visiteurs |
 | `internal/server` | Assemble les modules et lance les tâches de fond |
 | `internal/protocol` | Messages échangés entre l'agent et le serveur |
 | `internal/agent` | L'agent : `collector` (mesures), `buffer` (file locale), `transport`, `service` |
@@ -40,6 +41,12 @@ L'heure d'une minute est fixée une seule fois, avec l'heure du serveur. Tant qu
 Les règles de calcul sont dans `internal/server/alerts/algorithms.go`, sans base ni réseau. Le moteur (`engine.go`) lit les données par les interfaces des modules `devices` et `ingest`, puis ouvre ou ferme les alertes ([ADR 7](adr/0007-alertes-recalculees.md)). Chaque changement est annoncé par la table `outbox` ([ADR 8](adr/0008-outbox.md)).
 
 Ajouter une règle : son nom et ses valeurs par défaut dans `domain.go`, son calcul dans `algorithms.go` avec ses tests, son appel dans `engine.go`, puis l'énumération d'`openapi.yaml` et les textes français et arabes.
+
+## Tickets
+
+Un signalement crée un ticket, ou rejoint celui déjà ouvert pour le même problème sur le même poste. Un index unique le garantit, même si deux élèves envoient au même instant. L'historique (`ticket_events`) n'accepte que des ajouts : la base refuse toute modification.
+
+Le code QR est un texte aléatoire de 80 bits. Il suit la place : quand un PC est remplacé, le nouveau reprend le code, et l'étiquette collée reste valable.
 
 ## États en direct
 

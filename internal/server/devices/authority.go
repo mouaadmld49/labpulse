@@ -21,6 +21,8 @@ type Address struct {
 	PublicURL string
 	// CAURL is where Caddy gives its own authority; empty for a public certificate.
 	CAURL string
+	// QRURL is the address printed in the QR codes, reachable by phones.
+	QRURL string
 }
 
 // EnrollmentKey makes the text that an administrator copies to the computers.

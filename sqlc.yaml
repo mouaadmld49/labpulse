@@ -52,3 +52,11 @@ sql:
         <<: *gen
         package: alertsdb
         out: internal/server/alerts/alertsdb
+  - engine: postgresql
+    schema: migrations
+    queries: internal/server/tickets/queries.sql
+    gen:
+      go:
+        <<: *gen
+        package: ticketsdb
+        out: internal/server/tickets/ticketsdb

@@ -167,6 +167,9 @@ func (s *Service) PlaceDevice(ctx context.Context, actor, id uuid.UUID, wanted s
 			if err := s.retire(ctx, actor, *owner, code); err != nil {
 				return err
 			}
+			if err := s.moveQRCode(ctx, *owner, id); err != nil {
+				return err
+			}
 		}
 		from := id // keep its own seat, or take the one of the computer it replaces
 		if owner != nil {

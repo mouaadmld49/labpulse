@@ -17,6 +17,7 @@ import { useFormat } from "../../lib/format";
 import { HealthCard } from "../alerts/HealthCard";
 import { useUser } from "../auth/session";
 import { roomsQuery } from "../rooms/queries";
+import { DeviceTickets } from "../tickets/DeviceTickets";
 import { StateBadge } from "../rooms/state";
 import { History } from "./History";
 import { PlaceForm } from "./PlaceForm";
@@ -177,6 +178,8 @@ function DeviceView({ device }: { device: DeviceDetail }) {
       </Card>
 
       <HealthCard id={device.id} />
+
+      <DeviceTickets id={device.id} name={name} />
 
       <History id={device.id} />
 

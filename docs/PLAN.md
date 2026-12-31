@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 4 terminée côté développement, en attente d'accord avant la phase 5**. Essais sur un vrai PC à faire.
+État : **phase 5 terminée côté développement, en attente d'accord avant la phase 6**. Essais sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -42,6 +42,11 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - **D28. Fin d'un incident de salle.** Quand tous les postes sont revenus, ou 5 min après le retour de la plupart. Les postes toujours absents ont alors chacun leur alerte.
 - **D29. Composant changé.** La première liste de matériel reçue sert de référence. Un second inventaire, 10 min après chaque démarrage, confirme un changement. La table `hardware_changes` n'est pas créée : les alertes gardent déjà cet historique.
 - **D30. Réglages fixes.** Les 5 postes et 60 % d'un incident, et l'écart de 3,5 de la température inhabituelle, ne sont pas réglables à l'écran : ils sont difficiles à expliquer et rarement utiles à changer.
+
+- **D31. Priorité de départ.** Écran, « ne démarre pas » et disque : P2. Clavier, réseau et autre : P3. Un responsable peut la changer.
+- **D32. Qui fait quoi.** Un technicien prend un ticket libre de ses salles, le traite et le ferme. Seuls l'administrateur et le responsable le confient à quelqu'un ou changent sa priorité.
+- **D33. Fermeture.** On choisit « panne réparée » ou « pas de panne ». Seules les pannes réparées comptent dans le score de santé.
+- **D34. Code QR.** Il suit la place. Un PC de remplacement garde l'étiquette déjà collée.
 
 ### Agent
 - **D8. Horloge fausse.** L'agent apprend l'écart avec le serveur et fixe une seule fois l'heure de chaque résumé avant la mise en file. La clé `(device_id, minute)` reste ainsi identique à chaque nouvel envoi.
@@ -131,13 +136,13 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 - [x] **Fin :** chaque scénario crée la bonne alerte, une seule fois (100 faux postes, 18 min : 5 alertes et 1 incident attendus, aucun de trop)
 
 ### Phase 5. QR code et tickets
-- [ ] Page mobile sous 100 Ko, port HTTP séparé, limite de débit
-- [ ] Photo : 5 Mo maximum, type vérifié, réencodage, EXIF supprimé
-- [ ] Tickets, chronologie, priorité (7.9), regroupement des doublons
-- [ ] Effacement des données du visiteur (D14)
-- [ ] Score : critère des pannes
-- [ ] Planche A4 de QR codes
-- [ ] Playwright : du signalement à la fermeture du ticket
+- [x] Page mobile sous 100 Ko (mesuré : 7 Ko), port HTTP séparé, limite de débit
+- [x] Photo : 5 Mo maximum, type vérifié, réencodage, EXIF supprimé
+- [x] Tickets, chronologie, priorité (7.9), regroupement des doublons
+- [x] Effacement des données du visiteur (D14)
+- [x] Score : critère des pannes
+- [x] Planche A4 de QR codes (25 codes sur 25 relus par un décodeur)
+- [x] Playwright : du signalement à la fermeture du ticket
 - [ ] **[Toi] Fin :** un signalement prend moins de 30 s sur un vrai téléphone
 
 ### Phase 6. Examen et rapports

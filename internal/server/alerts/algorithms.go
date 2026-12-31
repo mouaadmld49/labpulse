@@ -238,10 +238,17 @@ type Reason struct {
 // ReasonAge is the reason for an old computer.
 const ReasonAge Rule = "age"
 
-const oldAge = 6
+// ReasonRepairs is the reason for repeated breakdowns.
+const ReasonRepairs Rule = "repairs"
+
+const (
+	oldAge      = 6
+	manyRepairs = 3
+)
 
 // Score is 7.8. A failing disk counts 50 and not also as a critical alert.
-func Score(openRules []Rule, purchaseYear *int, now time.Time) (int, []Reason) {
+// repairs counts the breakdowns confirmed in the last 90 days.
+func Score(openRules []Rule, purchaseYear *int, repairs int, now time.Time) (int, []Reason) {
 	score, reasons := 100, []Reason{}
 	lose := func(rule Rule, points int) {
 		score -= points
@@ -256,6 +263,9 @@ func Score(openRules []Rule, purchaseYear *int, now time.Time) (int, []Reason) {
 		default:
 			lose(r, 15)
 		}
+	}
+	if repairs >= manyRepairs {
+		lose(ReasonRepairs, 15)
 	}
 	if purchaseYear != nil && now.Year()-*purchaseYear > oldAge {
 		lose(ReasonAge, 10)

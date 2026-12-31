@@ -275,7 +275,7 @@ func TestScore(t *testing.T) {
 		{[]Rule{TempHigh, RAMHigh}, nil, 55},
 		{[]Rule{SmartFailing, TempHigh, RAMHigh, DiskFull}, year(2010), 0},
 	} {
-		got, reasons := Score(tt.rules, tt.year, now)
+		got, reasons := Score(tt.rules, tt.year, 2, now)
 		lost := 0
 		for _, r := range reasons {
 			lost += r.Points
@@ -283,6 +283,12 @@ func TestScore(t *testing.T) {
 		if got != tt.want || got != max(0, 100-lost) {
 			t.Errorf("%v: got %d, reasons %v", tt.rules, got, reasons)
 		}
+	}
+}
+
+func TestScoreCountsRepeatedBreakdowns(t *testing.T) {
+	if got, reasons := Score(nil, nil, 3, now); got != 85 || reasons[0].Rule != ReasonRepairs {
+		t.Errorf("got %d, %v", got, reasons)
 	}
 }
 

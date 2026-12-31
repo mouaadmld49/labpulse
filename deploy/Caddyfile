@@ -20,13 +20,35 @@ http://web:2080 {
 	import authority
 }
 
+# The page opened by the QR codes, and nothing else. In plain HTTP, because phones
+# do not know our certificate authority: see docs/SECURITY.md.
+(report) {
+	handle /r/* {
+		# The server refuses photos above 5 MB with a clear message.
+		request_body {
+			max_size 30MB
+		}
+		reverse_proxy server:8080
+	}
+}
+
+http://:8480 {
+	import report
+	handle {
+		respond 404
+	}
+	header -Server
+}
+
 https://localhost, https://{$LABPULSE_HOST} {
+	import report
 	import authority
 	tls internal
 	encode zstd gzip
 
+	@interface not path /r/*
+	header @interface Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 	header {
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"

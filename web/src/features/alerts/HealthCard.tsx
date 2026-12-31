@@ -30,8 +30,8 @@ export function HealthCard({ id }: { id: string }) {
             {reasons.map(({ reason, points }) => (
               <div key={reason} className="flex justify-between gap-4">
                 <dt>
-                  {reason === "age"
-                    ? t("health.age")
+                  {reason === "age" || reason === "repairs"
+                    ? t(`health.${reason}`)
                     : t(`rule.${reason}`).replace(/ \([^)]*\)$/, "")}
                 </dt>
                 <dd dir="ltr" className="tabular-nums">

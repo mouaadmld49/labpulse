@@ -1,6 +1,6 @@
 # Sécurité
 
-Ébauche, à jour de la phase 3. Le modèle de menaces complet, avec le cas « serveur compromis », sera écrit en phase 7.
+Ébauche, à jour de la phase 5. Le modèle de menaces complet, avec le cas « serveur compromis », sera écrit en phase 7.
 
 ## En place
 
@@ -20,6 +20,25 @@
 | Serveur compromis | L'agent n'ouvre aucun port et n'exécute aucune commande reçue. Le serveur ne peut changer que six réglages, bornés par l'agent |
 | Vol du secret sur le poste | Dossier lisible par les seuls administrateurs |
 | Poste copié avec son identité | Détecté : les deux agents alternent. Remarque dans `make devices` |
+
+### Page du QR code
+
+C'est la seule page ouverte sans compte.
+
+| Risque | Protection |
+|---|---|
+| Deviner le code d'un autre poste | Code aléatoire de 80 bits |
+| Remplir la base | Sur 10 min : 8 signalements par poste, 40 par adresse, 200 en tout. Dix photos par ticket |
+| Fichier piégé | Type vérifié sur le contenu, dimensions limitées avant lecture, image refaite à partir des pixels |
+| Lieu ou auteur dans la photo | Toutes les métadonnées disparaissent |
+| Accéder au reste de LabPulse | Le port HTTP ne sert que `/r/…`. La page ne montre que le code du poste |
+
+**Deux cas d'installation**
+
+- **Sans nom de domaine :** la page est en HTTP simple, sur le port 8480, car les téléphones ne connaissent pas notre certificat. Quelqu'un sur le même Wi-Fi peut donc lire un signalement pendant son envoi. Il ne contient aucun mot de passe, et le nom est facultatif.
+- **Avec un nom de domaine et un certificat public :** régler `LABPULSE_QR_URL` sur l'adresse en `https`, avant d'imprimer les étiquettes. L'obtention de ce certificat sera ajoutée en phase 7.
+
+### Accès du personnel
 
 Un technicien ne voit que ses salles : l'API répond « introuvable » pour les autres, et le flux en direct ne les envoie pas.
 

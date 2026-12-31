@@ -82,6 +82,15 @@ func (s *Service) openIncident(ctx context.Context, room uuid.UUID, members []uu
 	})
 }
 
+func (s *Service) joinIncident(ctx context.Context, n Incident, device uuid.UUID) error {
+	return s.db.InTx(ctx, func(ctx context.Context) error {
+		if err := s.repo.addToIncident(ctx, n.ID, device); err != nil {
+			return err
+		}
+		return s.outbox.Publish(ctx, "AlertChanged", event{Incident: &n.ID, Room: &n.Room})
+	})
+}
+
 func (s *Service) resolveIncident(ctx context.Context, n Incident) error {
 	now := s.clock.Now()
 	return s.db.InTx(ctx, func(ctx context.Context) error {
@@ -191,7 +200,7 @@ type Health struct {
 }
 
 // Health computes 7.8 for one computer.
-func (s *Service) Health(ctx context.Context, device uuid.UUID, purchaseYear *int) (Health, error) {
+func (s *Service) Health(ctx context.Context, device uuid.UUID, purchaseYear *int, repairs int) (Health, error) {
 	list, err := s.repo.ofDevice(ctx, device)
 	if err != nil {
 		return Health{}, err
@@ -202,7 +211,7 @@ func (s *Service) Health(ctx context.Context, device uuid.UUID, purchaseYear *in
 			rules = append(rules, a.Rule)
 		}
 	}
-	score, reasons := Score(rules, purchaseYear, s.clock.Now())
+	score, reasons := Score(rules, purchaseYear, repairs, s.clock.Now())
 	return Health{score, reasons, list}, nil
 }
 
