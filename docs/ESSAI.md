@@ -14,7 +14,7 @@ But : une semaine complète, sans perte de données, avec des alertes utiles.
 
 Ces PC peuvent être les tiens : aucun accord n'est alors nécessaire.
 
-1. Installe le serveur et trois agents avec `INSTALL.md`. Note le temps passé.
+1. Installe le serveur et trois agents avec l'assistant (`INSTALL.md`, début). Note le temps passé.
 2. Fais les huit essais de `TEST-WINDOWS.md` sur un PC.
 3. Regarde si l'antivirus bloque l'agent. Si oui, note son nom et le message.
 4. Débranche le câble réseau d'un PC pendant 20 minutes, puis rebranche-le.

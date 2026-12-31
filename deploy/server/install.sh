@@ -87,5 +87,4 @@ Code de récupération, à écrire sur papier et à garder loin du serveur :
     $(cat "$DEST/recovery-code")
 
 Sans ce code, une sauvegarde ne peut pas être relue sur une autre machine.
-Suite : sudo labpulse admin EMAIL "NOM", puis sudo labpulse backup-disk.
 EOF

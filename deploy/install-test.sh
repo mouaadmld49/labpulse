@@ -27,7 +27,18 @@ ca() { curl -sSfk "https://$ADDRESS/ca.crt" -o /tmp/ca.crt; }
 
 step "Installation"
 START=$(date +%s)
-sh "$KIT/install.sh"
+# The assistant, with the answers that a person would type. The recovery code is
+# only known after the installation: a second process types its end.
+mkfifo /tmp/answers
+{
+	printf '1\no\n%s\n' "$ADDRESS"
+	until [ -s /opt/labpulse/recovery-code ]; do sleep 1; done
+	tail -c 5 /opt/labpulse/recovery-code
+	printf 'o\nsalma@ecole.ma\nSalma\nmot de passe long\nmot de passe long\n'
+	printf 'plus tard\no\nS1\nSalle 1\no\n2\n'
+} >/tmp/answers &
+sh "$KIT/installer.sh" </tmp/answers
+grep -q '"key": "LP1\.' "$KIT/poste.json"
 echo "installed in $(($(date +%s) - START)) s"
 ca
 site >/tmp/page && head -c 700 /tmp/page && grep -q "<title>LabPulse" /tmp/page
@@ -39,7 +50,8 @@ secret() {
 secret
 
 step "Data, then a backup without its disk: refused, and said"
-labpulse room S1 "Salle 1" </dev/null
+[ "$(sql 'SELECT email FROM users')" = salma@ecole.ma ]
+[ "$(sql 'SELECT name FROM rooms')" = "Salle 1" ]
 if labpulse backup; then echo "must fail"; exit 1; fi
 grep -q '"ok":false' /opt/labpulse/status/backup.json
 
@@ -56,6 +68,14 @@ CODE=$(cat /opt/labpulse/recovery-code)
 cp /tmp/ca.crt /tmp/ca-before.crt
 systemctl start labpulse-backup.service
 systemctl is-active labpulse-backup.timer
+
+step "A computer, with the assistant and the settings of the stick"
+printf '2\n\n' | sh "$KIT/installer.sh"
+sleep 15
+[ "$(sql 'SELECT code FROM devices')" = S1-PC01 ]
+grep -q '"next": 2' "$KIT/poste.json"
+printf '2\n3\no\n' | sh "$KIT/installer.sh"
+if systemctl is-active labpulse-agent; then echo "the agent is still there"; exit 1; fi
 
 step "The server burns: a new one, with other secrets"
 cp "$BACKUP" /tmp/saved.backup

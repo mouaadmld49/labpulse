@@ -11,6 +11,12 @@ RUN go build -trimpath -ldflags="-s -w -X labpulse/internal/server.Version=$(cat
 RUN GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -X labpulse/internal/agent.Version=$(cat VERSION)" -o /agents/windows/labpulse-agent.exe ./cmd/agent
 RUN GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X labpulse/internal/agent.Version=$(cat VERSION)" -o /agents/linux/labpulse-agent ./cmd/agent
 
+RUN GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /setup/Installer-LabPulse.exe ./cmd/setup
+RUN GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /setup/installer-labpulse ./cmd/setup
+
+FROM scratch AS setup
+COPY --from=build /setup /
+
 # `make agent` copies these programs to bin/.
 FROM scratch AS agents
 COPY --from=build /agents /
