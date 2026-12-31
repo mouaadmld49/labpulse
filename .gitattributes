@@ -1,0 +1,5 @@
+# The scripts must keep Unix line endings, even when Git for Windows copies them.
+* text=auto eol=lf
+*.cmd text eol=crlf
+# Kept as published.
+internal/server/reports/files/OFL.txt -text
