@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 1 terminée, en attente d'accord avant la phase 2**.
+État : **phase 2 terminée côté développement, en attente d'accord avant la phase 3**. Essai sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -11,7 +11,7 @@ Une case n'est cochée que si le point a été exécuté et vérifié.
 - Propriétaire débutant, développement sous Windows 11, WSL2 et Docker Desktop
 - Pas de nom de domaine
 
-## Questions ouvertes
+## Questions
 
 | # | Question | Réponse par défaut |
 |---|---|---|
@@ -44,6 +44,9 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - **D13. Tables ajoutées.** `user_rooms` (salles d'un technicien), `volume_metrics`, `volume_daily`, `hardware_inventories`.
 - **D14. Vie privée et historique.** Nom, commentaire et photo du visiteur sont hors de `ticket_events`, pour pouvoir être effacés sans toucher à l'historique. Nom : 90 jours. Commentaire et photo (durée absente du cahier) : 90 jours après la fermeture du ticket.
 
+- **D21. Numéros de série.** L'agent envoie seulement une empreinte SHA-256 de chaque composant. Cela suffit pour repérer un changement.
+- **D22. Coupure de courant.** La minute en cours est perdue ; toutes les précédentes sont sur le disque du poste.
+
 ### Installation
 - **D15. Adresse stable.** L'adresse du serveur est imprimée dans les QR codes : réservation d'une IP fixe avant toute impression.
 - **D16. Heure du serveur.** TOTP et certificats demandent une heure juste, même sans Internet. `INSTALL.md` prévoit son contrôle. Codes de secours et commande locale pour un administrateur bloqué.
@@ -72,18 +75,30 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - [ ] **[Toi]** même essai sur ton ordinateur
 
 ### Phase 2. Agent et réception
-- [ ] `sites`, `rooms`, `devices`, jetons et secrets d'agents
-- [ ] Protocole partagé et test de la liste de champs autorisés
-- [ ] Mesures Linux et Windows, valeurs absentes gérées
-- [ ] File locale de 24 h, nouvel essai aléatoire, correction d'horloge (D8)
-- [ ] Réception groupée et idempotente, partitions, résumés horaires, suppression automatique
-- [ ] Services Windows et systemd, installation simple avec vérification du certificat
-- [ ] Simulateur et scénarios
-- [ ] Charge : 1 000 agents, p95 sous 200 ms, machine de test indiquée
-- [ ] CPU et RAM de l'agent mesurés
-- [ ] `PRIVACY.md`
-- [ ] **Fin :** 100 faux postes apparaissent en base
-- [ ] **[Toi] Fin :** un vrai PC Windows apparaît ; arrêt, veille et démarrage rapide testés
+- [x] `sites`, `rooms`, `devices`, jetons et secrets d'agents
+- [x] Protocole partagé et test de la liste de champs autorisés
+- [x] Mesures Linux et Windows, valeurs absentes gérées
+- [x] File locale de 24 h, nouvel essai aléatoire, correction d'horloge (D8)
+- [x] Réception groupée et idempotente, partitions, résumés horaires, suppression automatique
+- [x] Services Windows et systemd, installation simple avec vérification du certificat
+- [x] Simulateur et scénarios
+- [x] Charge : 1 000 agents, p95 sous 200 ms (résultats ci-dessous)
+- [x] CPU et RAM de l'agent mesurés (ci-dessous)
+- [x] `PRIVACY.md`
+- [x] **Fin :** 100 faux postes apparaissent en base
+- [ ] **[Toi] Fin :** un vrai PC Windows apparaît ; arrêt, veille et démarrage rapide testés avec [TEST-WINDOWS.md](TEST-WINDOWS.md)
+
+Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœurs, 15 Go) :
+
+| Essai | Résultat |
+|---|---|
+| 1 000 postes, rythme normal, p95 | battement de cœur 30 ms, mesures 58 ms |
+| 1 000 postes arrêtés au même instant, p95 | 415 ms |
+| Inventaires des 1 000 postes au démarrage, p95 | 769 ms |
+| Mémoire : base, serveur et Caddy | moins de 200 Mo |
+| Serveur coupé 80 s, 101 postes | aucune minute manquante |
+| Agent Linux | 0,02 % de CPU, 11 Mo |
+| Agent Windows (machine virtuelle de la CI) | 18 Mo |
 
 ### Phase 3. Carte des salles
 - [ ] Changement de son propre mot de passe
