@@ -1,0 +1,5 @@
+dist
+src/lib/api.gen.ts
+playwright-report
+test-results
+package-lock.json
