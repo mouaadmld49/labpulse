@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 7 terminée côté développement, en attente d'accord avant la phase 8**. Essais sur un vrai PC à faire.
+État : **phase 8 prête : l'essai réel peut commencer** avec [ESSAI.md](ESSAI.md). Essais sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -173,8 +173,9 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 - [ ] **[Toi]** une salle installée en moins d'une demi-journée
 
 ### Phase 8. Essai réel
-- [ ] Guide utilisateur
-- [ ] Correctifs
+- [x] Guide utilisateur ([GUIDE.md](GUIDE.md)), protocole d'essai ([ESSAI.md](ESSAI.md)), affiche d'information
+- [x] Mesure de l'essai : `labpulse trial`
+- [ ] Correctifs après l'essai
 - [ ] `PRIVACY.md` relu par un juriste, démarche CNDP faite avant de collecter
 - [ ] **[Toi] Fin :** 1 semaine dans une salle sans perte de données
 

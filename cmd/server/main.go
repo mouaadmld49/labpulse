@@ -31,6 +31,7 @@ const usage = `Usage:
   server add-room -code S1 -name "Salle 1"      create a room
   server enroll-token [-uses N]                 let N computers join during 24 hours
   server devices                                list the computers
+  server trial [-days 7]                        figures of the last days
   server revoke -code C                         refuse a computer from now on
   server healthcheck                            check a running server`
 
@@ -56,6 +57,7 @@ func run(ctx context.Context, args []string) error {
 	uses := flags.Int("uses", 1, "number of computers")
 	columns := flags.Int("columns", 6, "seats per row")
 	rows := flags.Int("rows", 5, "number of rows")
+	days := flags.Int("days", 7, "number of days")
 	quiet := flags.Bool("quiet", false, "print only the key")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
@@ -117,6 +119,8 @@ func run(ctx context.Context, args []string) error {
 		return enrollToken(ctx, cfg, app, *uses, *quiet)
 	case "devices":
 		return listDevices(ctx, app)
+	case "trial":
+		return trial(ctx, app, *days)
 	case "revoke":
 		if err := app.Devices.Revoke(ctx, *code); err != nil {
 			return err

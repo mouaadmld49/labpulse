@@ -2,7 +2,7 @@
 
 Surveillance et maintenance des salles informatiques, sur le réseau local et sans Internet.
 
-Aujourd'hui (phase 7) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes, signalement par QR code, tickets, mode examen, rapports PDF et Excel. Pour installer une école sans Internet : [docs/INSTALL.md](docs/INSTALL.md). Voir [docs/PLAN.md](docs/PLAN.md).
+Aujourd'hui (phase 8, essai réel) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes, signalement par QR code, tickets, mode examen, rapports PDF et Excel. Pour installer une école sans Internet : [docs/INSTALL.md](docs/INSTALL.md). Pour s'en servir : [docs/GUIDE.md](docs/GUIDE.md). Voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Essayer sur ton ordinateur
 
