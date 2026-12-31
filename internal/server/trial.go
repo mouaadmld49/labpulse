@@ -22,6 +22,9 @@ type Trial struct {
 type TrialComputer struct {
 	Label          string
 	Received, Late int
+	// Waiting counts the minutes that a computer in contact has not delivered yet.
+	// After a cut, an agent may wait up to 5 minutes between two attempts.
+	Waiting int
 }
 
 // Silence is a time without measures. Computers silent from the same moment are
@@ -53,7 +56,12 @@ func (a *App) Trial(ctx context.Context, since, until time.Time) (Trial, error) 
 			label = d.ShortCode
 		}
 		c := continuity[d.ID]
-		t.Computers = append(t.Computers, TrialComputer{label, c.Received, c.Late})
+		line := TrialComputer{Label: label, Received: c.Received, Late: c.Late}
+		if d.LastSeenAt != nil && !c.Last.IsZero() {
+			// The current minute and the one being sent are normal.
+			line.Waiting = max(0, int(d.LastSeenAt.Sub(c.Last)/time.Minute)-2)
+		}
+		t.Computers = append(t.Computers, line)
 		for _, g := range c.Gaps {
 			if g.To.Sub(g.From) < longSilence {
 				t.Silences = append(t.Silences, Silence{g, []string{label}})

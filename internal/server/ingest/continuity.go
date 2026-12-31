@@ -10,7 +10,8 @@ import (
 // Continuity tells whether the minutes of a computer follow each other.
 type Continuity struct {
 	Received int
-	Late     int // kept by the agent during a cut, then sent
+	Late     int       // kept by the agent during a cut, then sent
+	Last     time.Time // newest minute
 	Gaps     []Gap
 }
 
@@ -26,7 +27,7 @@ func (s *Service) Continuity(ctx context.Context, since time.Time) (map[uuid.UUI
 	}
 	out := map[uuid.UUID]Continuity{}
 	for _, c := range counts {
-		out[c.DeviceID] = Continuity{Received: int(c.Received), Late: int(c.Late)}
+		out[c.DeviceID] = Continuity{Received: int(c.Received), Late: int(c.Late), Last: c.LastMinute}
 	}
 	gaps, err := s.repo.q(ctx).MinuteGaps(ctx, since)
 	for _, g := range gaps {

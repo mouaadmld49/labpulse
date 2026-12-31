@@ -135,14 +135,16 @@ func (q *Queries) LatestVolumes(ctx context.Context, deviceID uuid.UUID) ([]Late
 
 const minuteCounts = `-- name: MinuteCounts :many
 SELECT device_id, count(*) AS received,
-    count(*) FILTER (WHERE received_at > minute + interval '5 minutes') AS late
+    count(*) FILTER (WHERE received_at > minute + interval '5 minutes') AS late,
+    max(minute)::timestamptz AS last_minute
 FROM metrics_minute WHERE minute >= $1 GROUP BY device_id
 `
 
 type MinuteCountsRow struct {
-	DeviceID uuid.UUID
-	Received int64
-	Late     int64
+	DeviceID   uuid.UUID
+	Received   int64
+	Late       int64
+	LastMinute time.Time
 }
 
 // Late minutes waited on the computer during a cut.
@@ -155,7 +157,12 @@ func (q *Queries) MinuteCounts(ctx context.Context, since time.Time) ([]MinuteCo
 	var items []MinuteCountsRow
 	for rows.Next() {
 		var i MinuteCountsRow
-		if err := rows.Scan(&i.DeviceID, &i.Received, &i.Late); err != nil {
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.Received,
+			&i.Late,
+			&i.LastMinute,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
