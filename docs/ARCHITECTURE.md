@@ -19,6 +19,7 @@ Seul Caddy a un port ouvert. La base est sur un réseau Docker sans accès exté
 | `internal/server/auth` | Comptes, sessions, double authentification, rôles |
 | `internal/server/devices` | Salles et plans, postes, clés d'installation, présence, inventaires, états en direct |
 | `internal/server/ingest` | Mesures : réception, résumés par heure, courbes, suppression des anciennes |
+| `internal/server/alerts` | Règles d'alerte (`algorithms.go`), incidents de salle, score de santé, réglages par salle |
 | `internal/server` | Assemble les modules et lance les tâches de fond |
 | `internal/protocol` | Messages échangés entre l'agent et le serveur |
 | `internal/agent` | L'agent : `collector` (mesures), `buffer` (file locale), `transport`, `service` |
@@ -33,6 +34,12 @@ Seul Caddy a un port ouvert. La base est sur un réseau Docker sans accès exté
 5. Quand une heure est finie, le serveur la résume. Une donnée en retard relance ce calcul.
 
 L'heure d'une minute est fixée une seule fois, avec l'heure du serveur. Tant que l'agent n'a jamais joint le serveur, il garde ses minutes en mémoire.
+
+## Alertes
+
+Les règles de calcul sont dans `internal/server/alerts/algorithms.go`, sans base ni réseau. Le moteur (`engine.go`) lit les données par les interfaces des modules `devices` et `ingest`, puis ouvre ou ferme les alertes ([ADR 7](adr/0007-alertes-recalculees.md)). Chaque changement est annoncé par la table `outbox` ([ADR 8](adr/0008-outbox.md)).
+
+Ajouter une règle : son nom et ses valeurs par défaut dans `domain.go`, son calcul dans `algorithms.go` avec ses tests, son appel dans `engine.go`, puis l'énumération d'`openapi.yaml` et les textes français et arabes.
 
 ## États en direct
 

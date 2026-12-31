@@ -18,13 +18,15 @@ ON CONFLICT DO NOTHING;
 INSERT INTO volume_daily AS d (device_id, volume, day, minute, total_bytes, used_bytes) VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (device_id, volume, day) DO UPDATE
 SET minute = excluded.minute, total_bytes = excluded.total_bytes, used_bytes = excluded.used_bytes
-WHERE excluded.minute > d.minute;
+WHERE excluded.minute >= d.minute;
 
 -- name: UpsertDiskHealth :batchexec
+-- With the same time, the newest message wins: an agent that restarts within a
+-- minute sends a new check for that same minute.
 INSERT INTO disk_health AS h (device_id, fingerprint, model, passed, checked_at) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (device_id, fingerprint) DO UPDATE
 SET model = excluded.model, passed = excluded.passed, checked_at = excluded.checked_at
-WHERE excluded.checked_at > h.checked_at;
+WHERE excluded.checked_at >= h.checked_at;
 
 -- name: TakePendingHours :many
 DELETE FROM rollup_pending p USING (
@@ -62,3 +64,20 @@ ORDER BY v.volume, v.day DESC;
 
 -- name: DiskHealthOf :many
 SELECT fingerprint, model, passed, checked_at FROM disk_health WHERE device_id = $1 ORDER BY model, fingerprint;
+
+-- name: RecentMinutes :many
+SELECT device_id, minute, ram_avg, temp_avg FROM metrics_minute WHERE minute > sqlc.arg(since) ORDER BY device_id, minute;
+
+-- name: TemperatureHours :many
+SELECT hour, temp_avg::real AS temp FROM metrics_hour
+WHERE device_id = $1 AND hour >= sqlc.arg(since) AND temp_avg IS NOT NULL ORDER BY hour;
+
+-- name: VolumeDays :many
+SELECT device_id, volume, day, minute, total_bytes, used_bytes FROM volume_daily WHERE day >= sqlc.arg(since) ORDER BY device_id, volume, day;
+
+-- name: FailingDisks :many
+-- A disk not checked for a day, while the computer was on, has been removed.
+SELECT h.device_id, h.model FROM disk_health h
+WHERE NOT h.passed AND NOT EXISTS (
+    SELECT 1 FROM metrics_minute m WHERE m.device_id = h.device_id AND m.minute > h.checked_at + interval '1 day')
+ORDER BY h.device_id, h.model;

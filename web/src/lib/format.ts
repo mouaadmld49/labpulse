@@ -38,6 +38,7 @@ export function useFormat() {
         unit,
       );
     },
+    number: (value: number) => value.toLocaleString(tag, { maximumFractionDigits: 0 }),
     percent: (value: number) => (value / 100).toLocaleString(tag, { style: "percent" }),
     celsius: (value: number) =>
       value.toLocaleString(tag, { style: "unit", unit: "celsius", maximumFractionDigits: 0 }),

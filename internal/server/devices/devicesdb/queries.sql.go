@@ -13,6 +13,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const acceptHardware = `-- name: AcceptHardware :execrows
+UPDATE hardware_baselines b SET components = i.components, set_at = $2
+FROM (SELECT l.components FROM hardware_inventories l WHERE l.device_id = $1 ORDER BY l.last_received_at DESC LIMIT 1) i
+WHERE b.device_id = $1
+`
+
+type AcceptHardwareParams struct {
+	DeviceID uuid.UUID
+	SetAt    time.Time
+}
+
+func (q *Queries) AcceptHardware(ctx context.Context, arg AcceptHardwareParams) (int64, error) {
+	result, err := q.db.Exec(ctx, acceptHardware, arg.DeviceID, arg.SetAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const adoptDevices = `-- name: AdoptDevices :exec
 UPDATE devices SET room_id = $1 WHERE room_id IS NULL AND retired_at IS NULL AND split_part(code, '-', 1) = $2::text
 `
@@ -26,6 +45,49 @@ type AdoptDevicesParams struct {
 func (q *Queries) AdoptDevices(ctx context.Context, arg AdoptDevicesParams) error {
 	_, err := q.db.Exec(ctx, adoptDevices, arg.RoomID, arg.RoomCode)
 	return err
+}
+
+const changedHardware = `-- name: ChangedHardware :many
+SELECT b.device_id, b.components AS reference, i.components AS latest, (i.last_received_at > i.first_received_at)::boolean AS confirmed
+FROM hardware_baselines b
+CROSS JOIN LATERAL (
+    SELECT l.components, l.first_received_at, l.last_received_at FROM hardware_inventories l
+    WHERE l.device_id = b.device_id ORDER BY l.last_received_at DESC LIMIT 1
+) i
+WHERE i.components <> b.components
+`
+
+type ChangedHardwareRow struct {
+	DeviceID  uuid.UUID
+	Reference []byte
+	Latest    []byte
+	Confirmed bool
+}
+
+// Latest inventories that differ from the reference. Received twice means confirmed.
+func (q *Queries) ChangedHardware(ctx context.Context) ([]ChangedHardwareRow, error) {
+	rows, err := q.db.Query(ctx, changedHardware)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChangedHardwareRow
+	for rows.Next() {
+		var i ChangedHardwareRow
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.Reference,
+			&i.Latest,
+			&i.Confirmed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const clearDuplicate = `-- name: ClearDuplicate :exec
@@ -143,6 +205,22 @@ func (q *Queries) EnsureSite(ctx context.Context, arg EnsureSiteParams) (uuid.UU
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const firstBaseline = `-- name: FirstBaseline :exec
+INSERT INTO hardware_baselines (device_id, components, set_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
+`
+
+type FirstBaselineParams struct {
+	DeviceID   uuid.UUID
+	Components []byte
+	SetAt      time.Time
+}
+
+// The first inventory of a computer is considered normal.
+func (q *Queries) FirstBaseline(ctx context.Context, arg FirstBaselineParams) error {
+	_, err := q.db.Exec(ctx, firstBaseline, arg.DeviceID, arg.Components, arg.SetAt)
+	return err
 }
 
 const getDeviceForUpdate = `-- name: GetDeviceForUpdate :one
@@ -364,7 +442,7 @@ func (q *Queries) LatestInventory(ctx context.Context, deviceID uuid.UUID) (Late
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT d.id, d.code, d.short_code, d.room_id, d.seat_x, d.seat_y, d.os, d.enrolled_at, d.maintenance_since,
+SELECT d.id, d.code, d.short_code, d.room_id, d.seat_x, d.seat_y, d.os, d.enrolled_at, d.maintenance_since, d.purchase_year,
        p.last_seen_at, p.cpu, p.ram, p.temperature,
        p.clock_offset_ms, p.duplicate_since, p.goodbye_reason, p.agent_version
 FROM devices d LEFT JOIN device_presence p ON p.device_id = d.id
@@ -382,6 +460,7 @@ type ListDevicesRow struct {
 	Os               string
 	EnrolledAt       time.Time
 	MaintenanceSince *time.Time
+	PurchaseYear     *int16
 	LastSeenAt       *time.Time
 	Cpu              *float32
 	Ram              *float32
@@ -411,6 +490,7 @@ func (q *Queries) ListDevices(ctx context.Context, deviceID *uuid.UUID) ([]ListD
 			&i.Os,
 			&i.EnrolledAt,
 			&i.MaintenanceSince,
+			&i.PurchaseYear,
 			&i.LastSeenAt,
 			&i.Cpu,
 			&i.Ram,
@@ -431,15 +511,16 @@ func (q *Queries) ListDevices(ctx context.Context, deviceID *uuid.UUID) ([]ListD
 }
 
 const listRooms = `-- name: ListRooms :many
-SELECT id, code, name, plan_columns, plan_rows FROM rooms ORDER BY length(code), code
+SELECT id, code, name, plan_columns, plan_rows, opening_hours FROM rooms ORDER BY length(code), code
 `
 
 type ListRoomsRow struct {
-	ID          uuid.UUID
-	Code        string
-	Name        string
-	PlanColumns int16
-	PlanRows    int16
+	ID           uuid.UUID
+	Code         string
+	Name         string
+	PlanColumns  int16
+	PlanRows     int16
+	OpeningHours []byte
 }
 
 func (q *Queries) ListRooms(ctx context.Context) ([]ListRoomsRow, error) {
@@ -457,6 +538,7 @@ func (q *Queries) ListRooms(ctx context.Context) ([]ListRoomsRow, error) {
 			&i.Name,
 			&i.PlanColumns,
 			&i.PlanRows,
+			&i.OpeningHours,
 		); err != nil {
 			return nil, err
 		}
@@ -617,6 +699,37 @@ type SetMaintenanceParams struct {
 
 func (q *Queries) SetMaintenance(ctx context.Context, arg SetMaintenanceParams) error {
 	_, err := q.db.Exec(ctx, setMaintenance, arg.ID, arg.MaintenanceSince)
+	return err
+}
+
+const setOpeningHours = `-- name: SetOpeningHours :execrows
+UPDATE rooms SET opening_hours = $2 WHERE id = $1
+`
+
+type SetOpeningHoursParams struct {
+	ID           uuid.UUID
+	OpeningHours []byte
+}
+
+func (q *Queries) SetOpeningHours(ctx context.Context, arg SetOpeningHoursParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setOpeningHours, arg.ID, arg.OpeningHours)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setPurchaseYear = `-- name: SetPurchaseYear :exec
+UPDATE devices SET purchase_year = $2 WHERE id = $1
+`
+
+type SetPurchaseYearParams struct {
+	ID           uuid.UUID
+	PurchaseYear *int16
+}
+
+func (q *Queries) SetPurchaseYear(ctx context.Context, arg SetPurchaseYearParams) error {
+	_, err := q.db.Exec(ctx, setPurchaseYear, arg.ID, arg.PurchaseYear)
 	return err
 }
 

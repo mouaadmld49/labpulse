@@ -49,10 +49,39 @@ test("from an empty school to a live room, until the power is cut", async ({ pag
   expect((await box("PC01")).x).toBeGreaterThan((await box("PC03")).x);
   await page.getByRole("button", { name: "Français" }).click();
 
+  // Open all week, so that this test can run at any time.
+  await page.getByRole("link", { name: "Alertes et horaires" }).click();
+  await page.getByRole("checkbox", { name: "dimanche" }).check();
+  for (const day of ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]) {
+    await page.getByLabel(`${day}, ouverture`).fill("00:00");
+    await page.getByLabel(`${day}, fermeture`).fill("23:59");
+  }
+  const save = page.getByRole("button", { name: "Enregistrer" });
+  await save.first().click();
+  await expect(page.getByText("Enregistré.")).toHaveCount(1);
+  await page
+    .getByRole("group", { name: /Disque plein/ })
+    .getByLabel("Fin en dessous de")
+    .fill("97");
+  await save.last().click();
+  await expect(page.getByRole("alert")).toContainText("Un seuil n'est pas possible");
+  await page
+    .getByRole("group", { name: /Disque plein/ })
+    .getByLabel("Fin en dessous de")
+    .fill("88");
+  await save.last().click();
+  await expect(page.getByText("Enregistré.")).toHaveCount(2);
+  await page.getByRole("link", { name: "Salle de test" }).click();
+
   // One computer.
   await page.getByRole("link", { name: "PC01" }).click();
   await expect(page.getByRole("heading", { name: "SIM1-PC01" })).toBeVisible();
   await expect(page.getByText("Simulated processor")).toBeVisible();
+  await expect(page.getByText("100 sur 100")).toBeVisible();
+  await page.getByRole("button", { name: "Modifier l'année" }).click();
+  await page.getByRole("spinbutton", { name: "Année d'achat" }).fill("2015");
+  await save.click();
+  await expect(page.getByText("90 sur 100")).toBeVisible();
   await page.getByRole("button", { name: "Mettre en maintenance" }).click();
   await expect(page.getByText("En maintenance", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Remettre en service" }).click();
@@ -89,6 +118,13 @@ test("from an empty school to a live room, until the power is cut", async ({ pag
   const cut = Date.now();
   await expect(page.getByText("Postes à vérifier : 6")).toBeVisible({ timeout: 45_000 });
   console.log(`power cut shown after ${Math.round((Date.now() - cut) / 1000)} s`);
+
+  // One incident for the room, not six alerts.
+  await expect(page.getByText("Salle : réseau ou courant")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("link", { name: "Alertes 1" }).click();
+  await expect(page.getByText("Postes touchés : 6.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Je m'occupe/ })).toHaveCount(0); // a technician
+  await signOut(page);
 
   expect(problems).toEqual([]);
 });

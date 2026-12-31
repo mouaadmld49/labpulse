@@ -2,7 +2,7 @@
 
 Surveillance et maintenance des salles informatiques, sur le réseau local et sans Internet.
 
-Aujourd'hui (phase 3) : comptes, agent pour Windows et Linux, carte des salles en direct, historique de chaque poste. Les alertes arrivent en phase 4. Voir [docs/PLAN.md](docs/PLAN.md).
+Aujourd'hui (phase 4) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes et score de santé. Le signalement par QR code et les tickets arrivent en phase 5. Voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Essayer sur ton ordinateur
 
@@ -74,7 +74,9 @@ Crée d'abord les salles `SIM1` à `SIM4` dans LabPulse, puis :
 make simulate n=100 scenario=all duration=5m
 ```
 
-Scénarios : `normal`, `overheat` (surchauffe), `disk-full` (disque qui se remplit), `smart-failure` (disque en panne), `room-outage` (coupure de la salle 1 puis retour), `wrong-clock` (horloge fausse), `all`.
+Scénarios : `normal`, `overheat` (surchauffe), `memory` (mémoire saturée), `disk-full` (disque qui se remplit), `smart-failure` (disque en panne), `hardware-change` (disque remplacé), `room-outage` (coupure de la salle 1 puis retour), `wrong-clock` (horloge fausse), `all`.
+
+Pour voir les alertes : la salle doit être ouverte à l'heure de l'essai (bouton **Alertes et horaires** de la salle). La surchauffe et la mémoire demandent une dizaine de minutes, comme en vrai. `hardware-change` compare avec un essai précédent : lance d'abord `normal` une minute.
 
 ## Compte bloqué
 

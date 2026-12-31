@@ -11,7 +11,7 @@ SELECT id FROM existing UNION ALL SELECT id FROM created;
 INSERT INTO rooms (id, site_id, code, name, plan_columns, plan_rows, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: ListRooms :many
-SELECT id, code, name, plan_columns, plan_rows FROM rooms ORDER BY length(code), code;
+SELECT id, code, name, plan_columns, plan_rows, opening_hours FROM rooms ORDER BY length(code), code;
 
 -- name: GetRoomForUpdate :one
 SELECT id, code, name, plan_columns, plan_rows FROM rooms WHERE id = $1 FOR UPDATE;
@@ -131,9 +131,34 @@ INSERT INTO hardware_inventories (id, device_id, components, content_hash, first
 VALUES ($1, $2, $3, $4, $5, $5);
 
 -- name: ListDevices :many
-SELECT d.id, d.code, d.short_code, d.room_id, d.seat_x, d.seat_y, d.os, d.enrolled_at, d.maintenance_since,
+SELECT d.id, d.code, d.short_code, d.room_id, d.seat_x, d.seat_y, d.os, d.enrolled_at, d.maintenance_since, d.purchase_year,
        p.last_seen_at, p.cpu, p.ram, p.temperature,
        p.clock_offset_ms, p.duplicate_since, p.goodbye_reason, p.agent_version
 FROM devices d LEFT JOIN device_presence p ON p.device_id = d.id
 WHERE d.retired_at IS NULL AND (sqlc.narg(device_id)::uuid IS NULL OR d.id = sqlc.narg(device_id))
 ORDER BY length(d.code) NULLS FIRST, d.code, d.short_code;
+
+-- name: SetOpeningHours :execrows
+UPDATE rooms SET opening_hours = $2 WHERE id = $1;
+
+-- name: SetPurchaseYear :exec
+UPDATE devices SET purchase_year = $2 WHERE id = $1;
+
+-- name: FirstBaseline :exec
+-- The first inventory of a computer is considered normal.
+INSERT INTO hardware_baselines (device_id, components, set_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING;
+
+-- name: AcceptHardware :execrows
+UPDATE hardware_baselines b SET components = i.components, set_at = $2
+FROM (SELECT l.components FROM hardware_inventories l WHERE l.device_id = $1 ORDER BY l.last_received_at DESC LIMIT 1) i
+WHERE b.device_id = $1;
+
+-- name: ChangedHardware :many
+-- Latest inventories that differ from the reference. Received twice means confirmed.
+SELECT b.device_id, b.components AS reference, i.components AS latest, (i.last_received_at > i.first_received_at)::boolean AS confirmed
+FROM hardware_baselines b
+CROSS JOIN LATERAL (
+    SELECT l.components, l.first_received_at, l.last_received_at FROM hardware_inventories l
+    WHERE l.device_id = b.device_id ORDER BY l.last_received_at DESC LIMIT 1
+) i
+WHERE i.components <> b.components;

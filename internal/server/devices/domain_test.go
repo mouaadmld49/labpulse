@@ -35,8 +35,9 @@ func TestConnection(t *testing.T) {
 			t.Errorf("%s: got %s, want %s", tt.name, got, tt.want)
 		}
 	}
-	if shown(StateUnreachable, true) != StateMaintenance || shown(StateOff, false) != StateOff {
-		t.Error("maintenance must hide the connection, and only then")
+	if shown(StateUnreachable, true, true) != StateMaintenance || shown(StateUnreachable, false, true) != StateUnreachable ||
+		shown(StateOff, false, true) != StateAlert || shown(StateOff, false, false) != StateOff {
+		t.Error("order of priority")
 	}
 }
 

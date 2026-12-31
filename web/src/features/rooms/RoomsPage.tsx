@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button, LoadError, Loading } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { Room } from "../../lib/api";
+import { IncidentItem, listClass } from "../alerts/AlertItems";
+import { alertsQuery } from "../alerts/queries";
 import { useUser } from "../auth/session";
 import { roomsQuery } from "./queries";
 import { RoomDialog } from "./RoomDialog";
@@ -73,6 +75,8 @@ export function RoomsPage() {
   const { t } = useI18n();
   const user = useUser();
   const rooms = useQuery(roomsQuery);
+  const alerts = useQuery(alertsQuery);
+  const incidents = alerts.data?.incidents ?? [];
   const [adding, setAdding] = useState(false);
   const isAdmin = user.role === "admin";
 
@@ -94,6 +98,16 @@ export function RoomsPage() {
         <p className="mt-1 text-lg text-muted">
           {problems === 0 ? t("rooms.allGood") : t("rooms.toCheck", { count: String(problems) })}
         </p>
+        {incidents.length > 0 && (
+          <section className="mt-6">
+            <h2 className="mb-3 text-lg font-semibold">{t("alerts.incidents")}</h2>
+            <ul className={listClass}>
+              {incidents.map((n) => (
+                <IncidentItem key={n.id} incident={n} />
+              ))}
+            </ul>
+          </section>
+        )}
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {bySeverity(rooms.data).map((room) => (
             <li key={room.id} className="grid">

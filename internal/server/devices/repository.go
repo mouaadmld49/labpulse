@@ -2,6 +2,7 @@ package devices
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -123,6 +124,9 @@ func (r repository) saveInventory(ctx context.Context, device uuid.UUID, compone
 	if err != nil {
 		return err
 	}
+	if err := r.q(ctx).FirstBaseline(ctx, devicesdb.FirstBaselineParams{DeviceID: device, Components: components, SetAt: now}); err != nil {
+		return err
+	}
 	return r.q(ctx).InsertInventory(ctx, devicesdb.InsertInventoryParams{
 		ID: id, DeviceID: device, Components: components, ContentHash: hash, FirstReceivedAt: now,
 	})
@@ -139,6 +143,10 @@ func (r repository) list(ctx context.Context, only *uuid.UUID) ([]Device, []bool
 			ClockOffset:    time.Duration(d.ClockOffsetMs.Int64) * time.Millisecond,
 			DuplicateSince: d.DuplicateSince, GoodbyeReason: deref(d.GoodbyeReason),
 			EnrolledAt: d.EnrolledAt, Room: d.RoomID, Seat: toSeat(d.SeatX, d.SeatY), Maintenance: d.MaintenanceSince != nil,
+		}
+		if d.PurchaseYear != nil {
+			year := int(*d.PurchaseYear)
+			out[i].PurchaseYear = &year
 		}
 		goodbye[i] = d.GoodbyeReason != nil
 	}
@@ -172,7 +180,10 @@ func (r repository) rooms(ctx context.Context) ([]Room, error) {
 	rows, err := r.q(ctx).ListRooms(ctx)
 	out := make([]Room, len(rows))
 	for i, m := range rows {
-		out[i] = Room{m.ID, m.Code, m.Name, int(m.PlanColumns), int(m.PlanRows)}
+		out[i] = Room{ID: m.ID, Code: m.Code, Name: m.Name, Columns: int(m.PlanColumns), Rows: int(m.PlanRows)}
+		if err := json.Unmarshal(m.OpeningHours, &out[i].Hours); err != nil {
+			return nil, err
+		}
 	}
 	return out, err
 }
@@ -180,7 +191,7 @@ func (r repository) rooms(ctx context.Context) ([]Room, error) {
 // lockRoom reads a room and blocks other changes of its plan.
 func (r repository) lockRoom(ctx context.Context, id uuid.UUID) (Room, error) {
 	m, err := r.q(ctx).GetRoomForUpdate(ctx, id)
-	return Room{m.ID, m.Code, m.Name, int(m.PlanColumns), int(m.PlanRows)}, notFound(err)
+	return Room{ID: m.ID, Code: m.Code, Name: m.Name, Columns: int(m.PlanColumns), Rows: int(m.PlanRows)}, notFound(err)
 }
 
 func (r repository) updateRoom(ctx context.Context, m Room) error {

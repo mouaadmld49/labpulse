@@ -20,7 +20,12 @@ type Update struct {
 	Devices []Device
 	// Structure is true when rooms, codes or seats changed: read everything again.
 	Structure bool
+	// Alerts is true when an alert or an incident was opened, closed or seen.
+	Alerts bool
 }
+
+// AnnounceAlerts tells the browsers to read the alerts again.
+func (s *Service) AnnounceAlerts() { s.live.publish(Update{Alerts: true}) }
 
 type hub struct {
 	mu          sync.Mutex
@@ -121,7 +126,7 @@ func (s *Service) observe(ctx context.Context, w *watcher) (Update, error) {
 // compare returns the differences and remembers the new situation.
 func (w *watcher) compare(rooms []Room, devices []Device) Update {
 	first := !w.ready
-	u := Update{Structure: !slices.Equal(rooms, w.rooms) || len(devices) != len(w.devices)}
+	u := Update{Structure: !slices.EqualFunc(rooms, w.rooms, samePlan) || len(devices) != len(w.devices)}
 	next := make(map[uuid.UUID]Device, len(devices))
 	for _, d := range devices {
 		next[d.ID] = d
@@ -138,6 +143,12 @@ func (w *watcher) compare(rooms []Room, devices []Device) Update {
 		return Update{}
 	}
 	return u
+}
+
+// samePlan ignores the opening hours, which are not displayed on the map.
+func samePlan(a, b Room) bool {
+	a.Hours, b.Hours = OpeningHours{}, OpeningHours{}
+	return a == b
 }
 
 func equal[T comparable](a, b *T) bool { return a == b || (a != nil && b != nil && *a == *b) }

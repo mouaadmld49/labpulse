@@ -5,6 +5,8 @@ import { LoadError, Loading, NotFoundMessage, secondaryLink } from "../../compon
 import { useI18n } from "../../i18n";
 import type { Device, DeviceState, Room } from "../../lib/api";
 import { useFormat } from "../../lib/format";
+import { IncidentItem, listClass } from "../alerts/AlertItems";
+import { alertsQuery } from "../alerts/queries";
 import { useUser } from "../auth/session";
 import { roomsQuery } from "./queries";
 import { countStates, fills, StateBadge, StateIcon, states } from "./state";
@@ -135,6 +137,7 @@ export function RoomPage({ code }: { code: string }) {
   const { t } = useI18n();
   const user = useUser();
   const rooms = useQuery(roomsQuery);
+  const alerts = useQuery(alertsQuery);
   const [only, setOnly] = useState<DeviceState | null>(null);
   const [view, setView] = useState<"plan" | "list">(() =>
     // On a phone, a plan does not fit: the list is easier to read.
@@ -146,6 +149,7 @@ export function RoomPage({ code }: { code: string }) {
   if (!room) return <NotFoundMessage>{t("room.notFound")}</NotFoundMessage>;
 
   const counts = countStates(room.devices);
+  const incidents = alerts.data?.incidents.filter((n) => n.roomId === room.id) ?? [];
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -153,11 +157,23 @@ export function RoomPage({ code }: { code: string }) {
           <bdi>{room.name}</bdi>
         </h1>
         {user.role === "admin" && (
-          <Link to="/salles/$code/modifier" params={{ code }} className={secondaryLink}>
-            {t("room.edit")}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/salles/$code/reglages" params={{ code }} className={secondaryLink}>
+              {t("settings.open")}
+            </Link>
+            <Link to="/salles/$code/modifier" params={{ code }} className={secondaryLink}>
+              {t("room.edit")}
+            </Link>
+          </div>
         )}
       </div>
+      {incidents.length > 0 && (
+        <ul className={`mt-6 ${listClass}`}>
+          {incidents.map((n) => (
+            <IncidentItem key={n.id} incident={n} />
+          ))}
+        </ul>
+      )}
       {room.devices.length === 0 ? (
         <div className="mt-6 rounded-lg border border-dashed border-control px-6 py-16 text-center">
           <h2 className="text-lg font-medium">{t("room.empty.title")}</h2>

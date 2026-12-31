@@ -50,6 +50,10 @@ func (h *StaffHTTP) Routes(r chi.Router) {
 		r.Delete("/rooms/{id}", h.deleteRoom)
 		r.Get("/devices/unplaced", h.unplaced)
 		r.Put("/devices/{id}/place", h.place)
+		r.Get("/rooms/{id}/hours", h.hours)
+		r.Put("/rooms/{id}/hours", h.setHours)
+		r.Put("/devices/{id}/purchase-year", h.setPurchaseYear)
+		r.Post("/devices/{id}/accept-hardware", h.acceptHardware)
 		r.Post("/devices/{id}/retire", h.retire)
 		r.Post("/devices/{id}/forget-duplicate", h.forgetDuplicate)
 		r.Post("/enrollment-keys", h.enrollmentKey)
@@ -152,9 +156,10 @@ func (h *StaffHTTP) device(w http.ResponseWriter, r *http.Request) {
 		ClockOffsetSeconds int        `json:"clockOffsetSeconds"`
 		Components         []part     `json:"components"`
 		InventoryAt        *time.Time `json:"inventoryAt"`
+		PurchaseYear       *int       `json:"purchaseYear"`
 	}{
 		deviceJSON: toDeviceJSON(d), EnrolledAt: d.EnrolledAt, ClockOffsetSeconds: int(d.ClockOffset.Seconds()),
-		Components: []part{}, InventoryAt: inventory.ReceivedAt,
+		Components: []part{}, InventoryAt: inventory.ReceivedAt, PurchaseYear: d.PurchaseYear,
 	}
 	if d.AgentVersion != "" {
 		out.AgentVersion = &d.AgentVersion
@@ -250,6 +255,59 @@ func (h *StaffHTTP) retire(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *StaffHTTP) acceptHardware(w http.ResponseWriter, r *http.Request) {
+	if id, ok := pathID(w, r); ok {
+		h.done(w, r, h.svc.AcceptHardware(r.Context(), h.guard.Viewer(r.Context()).ID, id))
+	}
+}
+
+func (h *StaffHTTP) setPurchaseYear(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Year *int `json:"year"`
+	}
+	if !platform.ReadJSON(w, r, &in) {
+		return
+	}
+	h.done(w, r, h.svc.SetPurchaseYear(r.Context(), h.guard.Viewer(r.Context()).ID, id, in.Year))
+}
+
+type hoursJSON struct {
+	Days []*DayHours `json:"days"`
+}
+
+func (h *StaffHTTP) hours(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	hours, err := h.svc.OpeningHours(r.Context(), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	platform.WriteJSON(w, http.StatusOK, hoursJSON{hours[:]})
+}
+
+func (h *StaffHTTP) setHours(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in hoursJSON
+	if !platform.ReadJSON(w, r, &in) {
+		return
+	}
+	if len(in.Days) != 7 {
+		writeError(w, r, ErrInvalidHours)
+		return
+	}
+	h.done(w, r, h.svc.SetOpeningHours(r.Context(), h.guard.Viewer(r.Context()).ID, id, OpeningHours(in.Days)))
+}
+
 func (h *StaffHTTP) forgetDuplicate(w http.ResponseWriter, r *http.Request) {
 	if id, ok := pathID(w, r); ok {
 		h.done(w, r, h.svc.ForgetDuplicate(r.Context(), h.guard.Viewer(r.Context()).ID, id))
@@ -324,7 +382,8 @@ const (
 )
 
 // stream sends changes as Server-Sent Events: "devices" with a list of computers,
-// "structure" when everything must be read again, and "ping" so that the browser
+// "structure" when everything must be read again, "alerts" for the alerts only,
+// and "ping" so that the browser
 // can tell a quiet room from a broken connection.
 func (h *StaffHTTP) stream(w http.ResponseWriter, r *http.Request) {
 	viewer := h.guard.Viewer(r.Context())
@@ -376,6 +435,9 @@ func (h *StaffHTTP) stream(w http.ResponseWriter, r *http.Request) {
 			}
 			if ok && u.Structure {
 				ok = send("structure", nil)
+			}
+			if ok && u.Alerts {
+				ok = send("alerts", nil)
 			}
 		case <-ping.C:
 			ok = send("ping", nil)

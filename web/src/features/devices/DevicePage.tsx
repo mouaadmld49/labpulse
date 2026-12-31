@@ -2,10 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Modal } from "../../components/Modal";
-import { Button, ErrorMessage, LoadError, Loading, NotFoundMessage } from "../../components/ui";
+import {
+  Button,
+  ErrorMessage,
+  Field,
+  inputClass,
+  LoadError,
+  Loading,
+  NotFoundMessage,
+} from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { api, ApiError, unwrap, type DeviceDetail } from "../../lib/api";
 import { useFormat } from "../../lib/format";
+import { HealthCard } from "../alerts/HealthCard";
 import { useUser } from "../auth/session";
 import { roomsQuery } from "../rooms/queries";
 import { StateBadge } from "../rooms/state";
@@ -48,7 +57,7 @@ function DeviceView({ device }: { device: DeviceDetail }) {
   const user = useUser();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<"code" | "retire" | null>(null);
+  const [dialog, setDialog] = useState<"code" | "retire" | "year" | null>(null);
   const rooms = useQuery(roomsQuery);
   const room = rooms.data?.find((r) => r.devices.some((d) => d.id === device.id));
   const path = { params: { path: { id: device.id } } };
@@ -140,11 +149,6 @@ function DeviceView({ device }: { device: DeviceDetail }) {
           )}
         </Warning>
       )}
-      {storage.data?.disks.some((d) => !d.passed) && (
-        <Warning>
-          <p>{t("device.diskFailing")}</p>
-        </Warning>
-      )}
       {clockMinutes >= 2 && (
         <Warning>
           <p>{t("device.clock", { minutes: String(clockMinutes) })}</p>
@@ -171,6 +175,8 @@ function DeviceView({ device }: { device: DeviceDetail }) {
           </dl>
         )}
       </Card>
+
+      <HealthCard id={device.id} />
 
       <History id={device.id} />
 
@@ -243,6 +249,7 @@ function DeviceView({ device }: { device: DeviceDetail }) {
                 [t("device.agent"), device.agentVersion ?? t("device.unavailable")],
                 [t("device.shortCode"), device.shortCode],
                 [t("device.enrolled"), f.date(device.enrolledAt)],
+                [t("device.year"), device.purchaseYear?.toString() ?? t("device.unavailable")],
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4">
@@ -253,8 +260,16 @@ function DeviceView({ device }: { device: DeviceDetail }) {
               </div>
             ))}
           </dl>
+          {isAdmin && (
+            <Button variant="secondary" className="mt-4" onClick={() => setDialog("year")}>
+              {t("device.yearEdit")}
+            </Button>
+          )}
         </Card>
       </div>
+      {dialog === "year" && (
+        <YearDialog id={device.id} year={device.purchaseYear} onClose={() => setDialog(null)} />
+      )}
 
       {dialog === "code" && (
         <Modal title={t("device.changeCode")} onClose={() => setDialog(null)}>
@@ -281,5 +296,67 @@ function DeviceView({ device }: { device: DeviceDetail }) {
         </Modal>
       )}
     </div>
+  );
+}
+
+function YearDialog({
+  id,
+  year,
+  onClose,
+}: {
+  id: string;
+  year: number | null;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: (text: string) =>
+      unwrap(
+        api.PUT("/devices/{id}/purchase-year", {
+          params: { path: { id } },
+          body: { year: text === "" ? null : Number(text) },
+        }),
+      ),
+    onSuccess: async () => {
+      await Promise.all(
+        ["device", "health"].map((key) => client.invalidateQueries({ queryKey: [key, id] })),
+      );
+      onClose();
+    },
+  });
+  return (
+    <Modal title={t("device.year")} onClose={onClose}>
+      <form
+        className="space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save.mutate(String(new FormData(event.currentTarget).get("year")));
+        }}
+      >
+        <Field label={t("device.year")} hint={t("device.yearHint")}>
+          {(ids) => (
+            <input
+              {...ids}
+              name="year"
+              type="number"
+              min={1990}
+              max={2100}
+              defaultValue={year ?? ""}
+              className={inputClass}
+            />
+          )}
+        </Field>
+        {save.isError && <ErrorMessage error={save.error} />}
+        <div className="flex justify-end gap-3">
+          <Button variant="secondary" onClick={onClose}>
+            {t("app.cancel")}
+          </Button>
+          <Button type="submit" disabled={save.isPending}>
+            {t("app.save")}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
