@@ -151,7 +151,8 @@ certificate() {
 	set_value LABPULSE_CA_URL ""
 	set_value LABPULSE_QR_URL "https://$HOST"
 	start
-	compose restart web
+	# A renewed certificate has the same name: only a new start reads it.
+	compose up --no-build --detach --wait --force-recreate --no-deps web
 	echo "Certificat en place jusqu'au $(openssl x509 -in certs/site.crt -noout -enddate | cut -d= -f2)."
 }
 

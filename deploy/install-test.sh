@@ -100,5 +100,6 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 90 -s
 sed -i 's/^LABPULSE_HOST=.*/LABPULSE_HOST=labpulse.ecole.test/' /opt/labpulse/.env
 echo CONTINUER | labpulse certificate /tmp/site.crt /tmp/site.key
 curl -sSf --cacert /tmp/site.crt --resolve labpulse.ecole.test:443:127.0.0.1 https://labpulse.ecole.test/ | grep -q LabPulse
+labpulse certificate /tmp/site.crt /tmp/site.key # the renewal asks nothing
 labpulse status
 echo; echo "ALL GOOD"

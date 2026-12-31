@@ -53,6 +53,11 @@ services:
     ports: ["${LABPULSE_HTTPS_PORT:-8443}:443", "${LABPULSE_HTTP_PORT:-8480}:8480"]
     volumes: [caddy:/data]
     networks: [front]
+    healthcheck:
+      test: [CMD, nc, -z, 127.0.0.1, "443"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
 
   # Fake computers: `make simulate`. Shares the network of web, to reach it as localhost.
   simulator:
