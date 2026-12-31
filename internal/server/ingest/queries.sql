@@ -81,3 +81,16 @@ SELECT h.device_id, h.model FROM disk_health h
 WHERE NOT h.passed AND NOT EXISTS (
     SELECT 1 FROM metrics_minute m WHERE m.device_id = h.device_id AND m.minute > h.checked_at + interval '1 day')
 ORDER BY h.device_id, h.model;
+
+-- name: MinuteCounts :many
+-- Late minutes waited on the computer during a cut.
+SELECT device_id, count(*) AS received,
+    count(*) FILTER (WHERE received_at > minute + interval '5 minutes') AS late
+FROM metrics_minute WHERE minute >= sqlc.arg(since) GROUP BY device_id;
+
+-- name: MinuteGaps :many
+SELECT g.device_id, g.previous::timestamptz AS last_minute, g.minute AS next_minute FROM (
+    SELECT device_id, minute, lag(minute) OVER (PARTITION BY device_id ORDER BY minute) AS previous
+    FROM metrics_minute WHERE minute >= sqlc.arg(since)
+) g
+WHERE g.minute > g.previous + interval '1 minute' ORDER BY g.previous, g.device_id;

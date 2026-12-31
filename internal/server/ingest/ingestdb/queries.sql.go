@@ -133,6 +133,73 @@ func (q *Queries) LatestVolumes(ctx context.Context, deviceID uuid.UUID) ([]Late
 	return items, nil
 }
 
+const minuteCounts = `-- name: MinuteCounts :many
+SELECT device_id, count(*) AS received,
+    count(*) FILTER (WHERE received_at > minute + interval '5 minutes') AS late
+FROM metrics_minute WHERE minute >= $1 GROUP BY device_id
+`
+
+type MinuteCountsRow struct {
+	DeviceID uuid.UUID
+	Received int64
+	Late     int64
+}
+
+// Late minutes waited on the computer during a cut.
+func (q *Queries) MinuteCounts(ctx context.Context, since time.Time) ([]MinuteCountsRow, error) {
+	rows, err := q.db.Query(ctx, minuteCounts, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MinuteCountsRow
+	for rows.Next() {
+		var i MinuteCountsRow
+		if err := rows.Scan(&i.DeviceID, &i.Received, &i.Late); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const minuteGaps = `-- name: MinuteGaps :many
+SELECT g.device_id, g.previous::timestamptz AS last_minute, g.minute AS next_minute FROM (
+    SELECT device_id, minute, lag(minute) OVER (PARTITION BY device_id ORDER BY minute) AS previous
+    FROM metrics_minute WHERE minute >= $1
+) g
+WHERE g.minute > g.previous + interval '1 minute' ORDER BY g.previous, g.device_id
+`
+
+type MinuteGapsRow struct {
+	DeviceID   uuid.UUID
+	LastMinute time.Time
+	NextMinute time.Time
+}
+
+func (q *Queries) MinuteGaps(ctx context.Context, since time.Time) ([]MinuteGapsRow, error) {
+	rows, err := q.db.Query(ctx, minuteGaps, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MinuteGapsRow
+	for rows.Next() {
+		var i MinuteGapsRow
+		if err := rows.Scan(&i.DeviceID, &i.LastMinute, &i.NextMinute); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recentMinutes = `-- name: RecentMinutes :many
 SELECT device_id, minute, ram_avg, temp_avg FROM metrics_minute WHERE minute > $1 ORDER BY device_id, minute
 `

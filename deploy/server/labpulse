@@ -15,6 +15,7 @@ Utilisation : sudo labpulse COMMANDE
   room CODE "NOM"              crée une salle
   key [NOMBRE]                 clé d'installation pour NOMBRE postes, valable 24 h
   devices                      liste des postes
+  trial [JOURS]                mesures des derniers jours (7 au plus)
   revoke CODE                  refuse un poste volé
   backup                       sauvegarde maintenant
   backup-disk /dev/XXX         choisit le disque externe des sauvegardes
@@ -182,6 +183,7 @@ reset-totp) compose exec server /server reset-totp -email "${1:?email}" ;;
 room) compose exec server /server add-room -code "${1:?code}" -name "${2:?nom}" ;;
 key) compose exec server /server enroll-token -uses "${1:-1}" ;;
 devices) compose exec server /server devices ;;
+trial) compose exec server /server trial -days "${1:-7}" ;;
 revoke) compose exec server /server revoke -code "${1:?code}" ;;
 backup) backup ;;
 backup-disk) backup_disk "$@" ;;

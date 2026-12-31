@@ -53,5 +53,5 @@ Les heures d'allumage d'un poste **attribué à une seule personne** peuvent ré
 
 - [ ] Désigner le responsable du traitement (l'établissement)
 - [ ] Faire la déclaration auprès de la CNDP avant de collecter des données réelles
-- [ ] Afficher une information dans les salles
+- [ ] Afficher une information dans les salles : modèle à relire et à remplir, `docs/affiche/affiche-information.pdf`
 - [ ] Fixer la durée de conservation des comptes et du journal d'audit

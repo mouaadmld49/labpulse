@@ -150,7 +150,7 @@ sudo /usr/lib/labpulse-agent/labpulse-agent install -server https://192.168.1.10
 - [ ] `sudo labpulse status` montre une sauvegarde sur le disque externe.
 - [ ] Le serveur redémarre seul : éteins-le, rallume-le, attends deux minutes.
 - [ ] Le code de récupération est sur papier, chez le responsable.
-- [ ] L'affiche d'information est dans la salle : voir `PRIVACY.md`.
+- [ ] L'affiche d'information est dans la salle : `affiche/affiche-information.pdf`.
 
 ## Mettre à jour
 
