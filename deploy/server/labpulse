@@ -32,6 +32,7 @@ set_value() {
 		grep -v "^$1=" .env >.env.new || true
 		echo "$1=$2" >>.env.new
 	)
+	chmod 600 .env.new
 	mv .env.new .env
 }
 start() { compose up --no-build --detach --wait --quiet-pull; }
@@ -126,6 +127,7 @@ restore() {
 	cp -R "$WORK/certs/." certs/
 	compose run --rm --no-deps -T --entrypoint tar web -C /data -xf - <"$WORK/caddy.tar"
 	if [ -n "${NEWCODE:-}" ]; then (umask 077 && printf '%s\n' "$NEWCODE" >recovery-code); fi
+	chmod 600 .env recovery-code
 	start
 	echo "Sauvegarde remise. Adresse du serveur : https://$(value LABPULSE_HOST)"
 	echo "Les anciennes données restent dans la base labpulse_before jusqu'à la prochaine restauration."

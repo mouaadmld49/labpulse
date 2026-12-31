@@ -37,6 +37,9 @@ echo "3/5 Programmes…"
 gzip -dc images.tar.gz | docker load --quiet >/dev/null
 
 echo "4/5 Réglages…"
+# The secrets are here. Said explicitly: some systems open /opt to everybody.
+mkdir -p "$DEST"
+chmod 700 "$DEST"
 mkdir -p "$DEST/status" "$DEST/updates" "$DEST/agents"
 mkdir -p "$DEST/certs" /var/backups/labpulse
 chmod 700 "$DEST/certs" /var/backups/labpulse
@@ -62,6 +65,7 @@ EOF
 		random 12 | sed 's/..../&-/g; s/-$//' >"$DEST/recovery-code"
 	)
 fi
+chmod 600 "$DEST/.env" "$DEST/recovery-code"
 cp compose.yaml server.yaml "$DEST/"
 cp -R agents/. "$DEST/agents/"
 install -m 755 labpulse "$DEST/labpulse"
