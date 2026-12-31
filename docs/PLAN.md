@@ -15,7 +15,7 @@ Une case n'est cochée que si le point a été exécuté et vérifié.
 
 | # | Question | Réponse par défaut |
 |---|---|---|
-| Q1 | Dans quel dépôt GitHub enregistrer le code ? | Aucune : réponse nécessaire |
+| Q1 | Dans quel dépôt GitHub enregistrer le code ? | Réglé : `mouaadmld49/labpulse` |
 | Q2 | Les PC sont-ils restaurés à chaque redémarrage (Deep Freeze ou équivalent) ? | Non |
 | Q3 | Les téléphones peuvent-ils joindre le serveur par le Wi-Fi ? | Oui |
 | Q4 | Le serveur sera-t-il un PC dédié sous Linux ? | Oui, Ubuntu LTS |
@@ -66,7 +66,7 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - [x] Interface minimale fr/ar, sens d'écriture, thèmes clair et sombre
 - [x] Gestion des comptes par l'administrateur (ajout au plan, pour vérifier les rôles sur de vraies routes)
 - [x] OpenAPI et client TypeScript généré
-- [ ] CI : format, lint, tests, `govulncheck`, `npm audit`, compilation Windows et Linux. Le fichier est écrit ; il n'a pas encore tourné, faute de dépôt GitHub (Q1)
+- [ ] CI : format, lint, tests, `govulncheck`, `npm audit`, compilation Windows et Linux. (fichier écrit, premier passage en cours)
 - [x] `ARCHITECTURE.md`, premiers ADR, ébauche de `SECURITY.md`
 - [x] **Fin :** `make dev` lance tout et un administrateur se connecte
 - [ ] **[Toi]** même essai sur ton ordinateur
