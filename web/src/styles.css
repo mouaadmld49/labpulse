@@ -18,6 +18,17 @@
   --accent-soft: #e9e7fa;
   --danger: #a82531;
   --danger-soft: #fbeaeb;
+  /* States. Red and green look alike to many people, so each state also has its
+     own fill (solid for a problem), icon and text. */
+  --online: #0b6b36;
+  --online-soft: #e6f3ea;
+  --off: #5a5f70;
+  --alert: #f2b632;
+  --on-alert: #241a00;
+  --unreachable: #b3202c;
+  --on-unreachable: #ffffff;
+  --repair: #1a639f;
+  --repair-soft: #e2eef8;
 }
 
 [data-theme="dark"] {
@@ -34,6 +45,15 @@
   --accent-soft: #2b2850;
   --danger: #ff9a9f;
   --danger-soft: #3d2228;
+  --online: #7fd6a0;
+  --online-soft: #1c3528;
+  --off: #a6aabb;
+  --alert: #f2b632;
+  --on-alert: #241a00;
+  --unreachable: #ff8a90;
+  --on-unreachable: #2b0508;
+  --repair: #8cc4f2;
+  --repair-soft: #1b3347;
 }
 
 @theme inline {
@@ -50,6 +70,15 @@
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-online: var(--online);
+  --color-online-soft: var(--online-soft);
+  --color-off: var(--off);
+  --color-alert: var(--alert);
+  --color-on-alert: var(--on-alert);
+  --color-unreachable: var(--unreachable);
+  --color-on-unreachable: var(--on-unreachable);
+  --color-repair: var(--repair);
+  --color-repair-soft: var(--repair-soft);
 }
 
 @layer base {

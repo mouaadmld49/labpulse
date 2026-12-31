@@ -62,18 +62,20 @@ func (p *pc) post(path string, in, out any, want int) {
 
 func (e *env) token(t *testing.T, uses int) string {
 	t.Helper()
-	token, err := e.app.Devices.CreateToken(t.Context(), uses)
+	token, err := e.app.Devices.CreateToken(t.Context(), nil, uses)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return token
 }
 
-func (e *env) pc(t *testing.T) *pc {
+func (e *env) pc(t *testing.T) *pc { t.Helper(); return e.pcWithCode(t, "S1-PC01") }
+
+func (e *env) pcWithCode(t *testing.T, code string) *pc {
 	t.Helper()
 	p := &pc{t: t, env: e, instance: uuid.NewString()}
 	var out protocol.EnrollResponse
-	p.post(protocol.PathEnroll, protocol.EnrollRequest{Token: e.token(t, 1), OS: "windows", AgentVersion: "1", Code: "S1-PC01"}, &out, 201)
+	p.post(protocol.PathEnroll, protocol.EnrollRequest{Token: e.token(t, 1), OS: "windows", AgentVersion: "1", Code: code}, &out, 201)
 	p.secret = out.Secret
 	return p
 }
@@ -137,7 +139,7 @@ func TestAgentRoutesNeedASecret(t *testing.T) {
 
 func TestEnrolment(t *testing.T) {
 	e := setupAgents(t)
-	if err := e.app.Devices.AddRoom(t.Context(), "s1", "Salle 1"); err != nil {
+	if _, err := e.app.Devices.AddRoom(t.Context(), nil, devices.Room{Code: "s1", Name: "Salle 1", Columns: 4, Rows: 2}); err != nil {
 		t.Fatal(err)
 	}
 	p := &pc{t: t, env: e}

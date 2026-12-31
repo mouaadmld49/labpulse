@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 2 terminée côté développement, en attente d'accord avant la phase 3**. Essai sur un vrai PC à faire.
+État : **phase 3 terminée côté développement, en attente d'accord avant la phase 4**. Essais sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -32,6 +32,9 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - **D5. Données en retard.** Les mesures rattrapées après une coupure sont enregistrées et réagrégées par heure, mais n'ouvrent pas d'alerte.
 - **D6. Gravités et règle SMART (absentes du cahier).** Critique : SMART en échec, température au seuil, incident de salle. Moyenne : les autres.
 - **D7. Score (7.8).** Un échec SMART retire 50 et non 80 : son alerte n'est pas comptée une seconde fois. Une « panne » est un ticket fermé avec panne confirmée ; ce critère arrive donc en phase 5. L'âge vient d'une année d'achat saisie ; si elle manque, rien n'est retiré.
+
+- **D23. Carte.** Les alertes, l'historique des pannes, le score et les tickets n'apparaissent pas encore : ils viennent avec les phases 4 et 5.
+- **D24. Remplacement.** Un PC réinstallé ou remplacé reprend le code et la place de l'ancien. L'ancien est retiré, son historique est conservé.
 
 ### Agent
 - **D8. Horloge fausse.** L'agent apprend l'écart avec le serveur et fixe une seule fois l'heure de chaque résumé avant la mise en file. La clé `(device_id, minute)` reste ainsi identique à chaque nouvel envoi.
@@ -101,12 +104,14 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 | Agent Windows (machine virtuelle de la CI) | 18 Mo |
 
 ### Phase 3. Carte des salles
-- [ ] Changement de son propre mot de passe
-- [ ] États (D1, D3) et flux SSE avec reprise après coupure
-- [ ] Vue générale, salle, poste avec courbes
-- [ ] Administration des salles, éditeur de plan, liste « À placer »
-- [ ] Clavier, contraste AA, arabe RTL vérifiés sur chaque écran
-- [ ] **Fin :** un poste simulé coupé change d'état en moins de 45 s
+- [x] Changement de son propre mot de passe
+- [x] Salles attribuées aux techniciens
+- [x] Remplacement d'un poste réinstallé, retrait d'un poste
+- [x] États (D1, D3) et flux SSE avec reprise après coupure
+- [x] Vue générale, salle, poste avec courbes
+- [x] Administration des salles, éditeur de plan, liste « À placer »
+- [x] Clavier, contraste AA, arabe RTL vérifiés sur chaque écran (outil axe : aucun défaut)
+- [x] **Fin :** un poste simulé coupé change d'état en moins de 45 s (mesuré : 30 s)
 - [ ] **[Toi] Fin :** même essai avec un vrai PC débranché
 
 ### Phase 4. Alertes

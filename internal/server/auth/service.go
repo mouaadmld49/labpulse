@@ -290,6 +290,8 @@ type UserChange struct {
 	DisplayName *string
 	Role        *Role
 	Disabled    *bool
+	// Password is a new password, for somebody who forgot the old one.
+	Password *string
 }
 
 // UpdateUser changes an account. Changing the role or disabling the account ends
@@ -297,6 +299,19 @@ type UserChange struct {
 // always remains.
 func (s *Service) UpdateUser(ctx context.Context, actor, id uuid.UUID, c UserChange) (User, error) {
 	var user User
+	var hash string
+	if c.Password != nil {
+		if actor == id { // needs the current password: see ChangePassword
+			return User{}, ErrOwnAccount
+		}
+		var err error
+		if err = CheckPassword(*c.Password); err != nil {
+			return User{}, err
+		}
+		if hash, err = hashPassword(ctx, *c.Password); err != nil {
+			return User{}, err
+		}
+	}
 	err := s.db.InTx(ctx, func(ctx context.Context) error {
 		var err error
 		if user, _, err = s.repo.lockUser(ctx, id); err != nil {
@@ -324,16 +339,54 @@ func (s *Service) UpdateUser(ctx context.Context, actor, id uuid.UUID, c UserCha
 		if err := s.repo.updateUser(ctx, user, s.clock.Now()); err != nil {
 			return err
 		}
-		if rights {
+		if hash != "" {
+			if err := s.repo.setPassword(ctx, id, hash, s.clock.Now()); err != nil {
+				return err
+			}
+		}
+		if rights || hash != "" {
 			if err := s.repo.deleteUserSessions(ctx, id); err != nil {
 				return err
 			}
 		}
 		return s.record(ctx, &actor, "user.updated", id, map[string]any{
 			"role": user.Role, "disabled": user.Disabled, "name_changed": user.DisplayName != before.DisplayName,
+			"password_changed": hash != "",
 		})
 	})
 	return user, err
+}
+
+// ChangePassword replaces the password of the person signed in, and ends their
+// other sessions.
+func (s *Service) ChangePassword(ctx context.Context, p Principal, current, next string) error {
+	if err := CheckPassword(next); err != nil {
+		return err
+	}
+	if !s.perCode.Take(p.User.ID.String()) {
+		return ErrTooManyAttempts
+	}
+	ok, err := verifyPassword(ctx, p.User.passwordHash, current)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrWrongPassword
+	}
+	hash, err := hashPassword(ctx, next)
+	if err != nil {
+		return err
+	}
+	s.perCode.Reset(p.User.ID.String())
+	return s.db.InTx(ctx, func(ctx context.Context) error {
+		if err := s.repo.setPassword(ctx, p.User.ID, hash, s.clock.Now()); err != nil {
+			return err
+		}
+		if err := s.repo.deleteOtherSessions(ctx, p.User.ID, p.sessionID); err != nil {
+			return err
+		}
+		return s.record(ctx, &p.User.ID, "password.changed", p.User.ID, nil)
+	})
 }
 
 // ResetTOTP removes the second factor of a locked-out person. Command line only.

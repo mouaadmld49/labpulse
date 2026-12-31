@@ -73,6 +73,14 @@ func (r repository) updateUser(ctx context.Context, u User, now time.Time) error
 	})
 }
 
+func (r repository) setPassword(ctx context.Context, id uuid.UUID, hash string, now time.Time) error {
+	return r.q(ctx).SetPassword(ctx, authdb.SetPasswordParams{ID: id, PasswordHash: hash, UpdatedAt: now})
+}
+
+func (r repository) deleteOtherSessions(ctx context.Context, user, keep uuid.UUID) error {
+	return r.q(ctx).DeleteOtherSessions(ctx, authdb.DeleteOtherSessionsParams{UserID: user, ID: keep})
+}
+
 func (r repository) setTOTPSecret(ctx context.Context, id uuid.UUID, sealed []byte, now time.Time) error {
 	return r.q(ctx).SetTOTPSecret(ctx, authdb.SetTOTPSecretParams{ID: id, TotpSecret: sealed, UpdatedAt: now})
 }

@@ -154,7 +154,7 @@ func explain(err error) error {
 		switch s.Code {
 		case "invalid_token":
 			return errors.New("cette clé est inconnue, expirée ou déjà entièrement utilisée")
-		case "invalid_code":
+		case "invalid_device_code":
 			return errors.New("le code d'un poste ressemble à S1-PC07")
 		}
 	}

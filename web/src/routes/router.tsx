@@ -1,26 +1,50 @@
-import { createRootRoute, createRoute, createRouter, Link } from "@tanstack/react-router";
-import { RoomsPage } from "../features/home/RoomsPage";
+import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { NotFoundMessage } from "../components/ui";
+import { DevicePage } from "../features/devices/DevicePage";
+import { UnplacedPage } from "../features/devices/UnplacedPage";
+import { PlanEditorPage } from "../features/rooms/PlanEditor";
+import { RoomPage } from "../features/rooms/RoomPage";
+import { RoomsPage } from "../features/rooms/RoomsPage";
 import { UsersPage } from "../features/users/UsersPage";
 import { useI18n } from "../i18n";
 import { Gate } from "./Gate";
 
 function NotFound() {
   const { t } = useI18n();
-  return (
-    <div className="py-16 text-center">
-      <h1 className="text-xl font-semibold">{t("app.notFound")}</h1>
-      <Link to="/" className="mt-3 inline-block text-accent underline">
-        {t("app.backHome")}
-      </Link>
-    </div>
-  );
+  return <NotFoundMessage>{t("app.notFound")}</NotFoundMessage>;
 }
 
 const root = createRootRoute({ component: Gate, notFoundComponent: NotFound });
-const rooms = createRoute({ getParentRoute: () => root, path: "/", component: RoomsPage });
-const users = createRoute({ getParentRoute: () => root, path: "/comptes", component: UsersPage });
+const getParentRoute = () => root;
+const rooms = createRoute({ getParentRoute, path: "/", component: RoomsPage });
+const room = createRoute({
+  getParentRoute,
+  path: "/salles/$code",
+  component: function Room() {
+    return <RoomPage code={room.useParams().code} />;
+  },
+});
+const editor = createRoute({
+  getParentRoute,
+  path: "/salles/$code/modifier",
+  component: function Editor() {
+    return <PlanEditorPage code={editor.useParams().code} />;
+  },
+});
+const device = createRoute({
+  getParentRoute,
+  path: "/postes/$id",
+  component: function Device() {
+    const { id } = device.useParams();
+    return <DevicePage key={id} id={id} />;
+  },
+});
+const unplaced = createRoute({ getParentRoute, path: "/a-placer", component: UnplacedPage });
+const users = createRoute({ getParentRoute, path: "/comptes", component: UsersPage });
 
-export const router = createRouter({ routeTree: root.addChildren([rooms, users]) });
+export const router = createRouter({
+  routeTree: root.addChildren([rooms, room, editor, device, unplaced, users]),
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

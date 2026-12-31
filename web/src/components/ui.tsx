@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { useI18n, errorKey } from "../i18n";
 import { errorCode } from "../lib/api";
@@ -22,6 +23,10 @@ export function Button({
     />
   );
 }
+
+/** A link that looks like a secondary button. */
+export const secondaryLink =
+  "inline-flex min-h-11 items-center rounded-md border border-control bg-surface px-4 font-medium text-ink hover:bg-accent-soft";
 
 export const inputClass =
   "min-h-11 w-full rounded-md border border-control bg-surface px-3 text-ink disabled:opacity-60";
@@ -77,6 +82,18 @@ export function LoadError({ error, retry }: { error: unknown; retry: () => void 
       <Button variant="secondary" onClick={retry}>
         {t("app.retry")}
       </Button>
+    </div>
+  );
+}
+
+export function NotFoundMessage({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <div className="py-16 text-center">
+      <h1 className="text-xl font-semibold">{children}</h1>
+      <Link to="/" className="mt-3 inline-block text-accent underline">
+        {t("app.backHome")}
+      </Link>
     </div>
   );
 }

@@ -13,6 +13,39 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const adoptDevices = `-- name: AdoptDevices :exec
+UPDATE devices SET room_id = $1 WHERE room_id IS NULL AND retired_at IS NULL AND split_part(code, '-', 1) = $2::text
+`
+
+type AdoptDevicesParams struct {
+	RoomID   *uuid.UUID
+	RoomCode string
+}
+
+// Computers installed with a code of this room before the room existed.
+func (q *Queries) AdoptDevices(ctx context.Context, arg AdoptDevicesParams) error {
+	_, err := q.db.Exec(ctx, adoptDevices, arg.RoomID, arg.RoomCode)
+	return err
+}
+
+const clearDuplicate = `-- name: ClearDuplicate :exec
+UPDATE device_presence SET duplicate_since = NULL, previous_instance_id = NULL WHERE device_id = $1
+`
+
+func (q *Queries) ClearDuplicate(ctx context.Context, deviceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearDuplicate, deviceID)
+	return err
+}
+
+const clearSeats = `-- name: ClearSeats :exec
+UPDATE devices SET seat_x = NULL, seat_y = NULL WHERE room_id = $1
+`
+
+func (q *Queries) ClearSeats(ctx context.Context, roomID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearSeats, roomID)
+	return err
+}
+
 const codeTaken = `-- name: CodeTaken :one
 SELECT EXISTS (SELECT 1 FROM devices WHERE code = $1)
 `
@@ -44,6 +77,38 @@ func (q *Queries) ConfirmInventory(ctx context.Context, arg ConfirmInventoryPara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteEmptyRoom = `-- name: DeleteEmptyRoom :execrows
+DELETE FROM rooms r WHERE r.id = $1 AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.room_id = r.id)
+`
+
+func (q *Queries) DeleteEmptyRoom(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEmptyRoom, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteUserRooms = `-- name: DeleteUserRooms :exec
+DELETE FROM user_rooms WHERE user_id = $1
+`
+
+func (q *Queries) DeleteUserRooms(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserRooms, userID)
+	return err
+}
+
+const deviceByCodeForUpdate = `-- name: DeviceByCodeForUpdate :one
+SELECT id FROM devices WHERE code = $1 FOR UPDATE
+`
+
+func (q *Queries) DeviceByCodeForUpdate(ctx context.Context, code *string) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, deviceByCodeForUpdate, code)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const deviceBySecret = `-- name: DeviceBySecret :one
@@ -78,6 +143,58 @@ func (q *Queries) EnsureSite(ctx context.Context, arg EnsureSiteParams) (uuid.UU
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const getDeviceForUpdate = `-- name: GetDeviceForUpdate :one
+SELECT id, code, short_code, room_id, maintenance_since, retired_at FROM devices WHERE id = $1 FOR UPDATE
+`
+
+type GetDeviceForUpdateRow struct {
+	ID               uuid.UUID
+	Code             *string
+	ShortCode        string
+	RoomID           *uuid.UUID
+	MaintenanceSince *time.Time
+	RetiredAt        *time.Time
+}
+
+func (q *Queries) GetDeviceForUpdate(ctx context.Context, id uuid.UUID) (GetDeviceForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getDeviceForUpdate, id)
+	var i GetDeviceForUpdateRow
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.ShortCode,
+		&i.RoomID,
+		&i.MaintenanceSince,
+		&i.RetiredAt,
+	)
+	return i, err
+}
+
+const getRoomForUpdate = `-- name: GetRoomForUpdate :one
+SELECT id, code, name, plan_columns, plan_rows FROM rooms WHERE id = $1 FOR UPDATE
+`
+
+type GetRoomForUpdateRow struct {
+	ID          uuid.UUID
+	Code        string
+	Name        string
+	PlanColumns int16
+	PlanRows    int16
+}
+
+func (q *Queries) GetRoomForUpdate(ctx context.Context, id uuid.UUID) (GetRoomForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getRoomForUpdate, id)
+	var i GetRoomForUpdateRow
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.Name,
+		&i.PlanColumns,
+		&i.PlanRows,
+	)
+	return i, err
 }
 
 const insertCredential = `-- name: InsertCredential :exec
@@ -156,15 +273,17 @@ func (q *Queries) InsertInventory(ctx context.Context, arg InsertInventoryParams
 }
 
 const insertRoom = `-- name: InsertRoom :exec
-INSERT INTO rooms (id, site_id, code, name, created_at) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO rooms (id, site_id, code, name, plan_columns, plan_rows, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type InsertRoomParams struct {
-	ID        uuid.UUID
-	SiteID    uuid.UUID
-	Code      string
-	Name      string
-	CreatedAt time.Time
+	ID          uuid.UUID
+	SiteID      uuid.UUID
+	Code        string
+	Name        string
+	PlanColumns int16
+	PlanRows    int16
+	CreatedAt   time.Time
 }
 
 func (q *Queries) InsertRoom(ctx context.Context, arg InsertRoomParams) error {
@@ -173,6 +292,8 @@ func (q *Queries) InsertRoom(ctx context.Context, arg InsertRoomParams) error {
 		arg.SiteID,
 		arg.Code,
 		arg.Name,
+		arg.PlanColumns,
+		arg.PlanRows,
 		arg.CreatedAt,
 	)
 	return err
@@ -201,30 +322,78 @@ func (q *Queries) InsertToken(ctx context.Context, arg InsertTokenParams) error 
 	return err
 }
 
+const insertUserRoom = `-- name: InsertUserRoom :exec
+INSERT INTO user_rooms (user_id, room_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type InsertUserRoomParams struct {
+	UserID uuid.UUID
+	RoomID uuid.UUID
+}
+
+func (q *Queries) InsertUserRoom(ctx context.Context, arg InsertUserRoomParams) error {
+	_, err := q.db.Exec(ctx, insertUserRoom, arg.UserID, arg.RoomID)
+	return err
+}
+
+const lastContact = `-- name: LastContact :one
+SELECT max(last_seen_at)::timestamptz FROM device_presence HAVING count(*) > 0
+`
+
+func (q *Queries) LastContact(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRow(ctx, lastContact)
+	var column_1 time.Time
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const latestInventory = `-- name: LatestInventory :one
+SELECT components, last_received_at FROM hardware_inventories WHERE device_id = $1 ORDER BY last_received_at DESC LIMIT 1
+`
+
+type LatestInventoryRow struct {
+	Components     []byte
+	LastReceivedAt time.Time
+}
+
+func (q *Queries) LatestInventory(ctx context.Context, deviceID uuid.UUID) (LatestInventoryRow, error) {
+	row := q.db.QueryRow(ctx, latestInventory, deviceID)
+	var i LatestInventoryRow
+	err := row.Scan(&i.Components, &i.LastReceivedAt)
+	return i, err
+}
+
 const listDevices = `-- name: ListDevices :many
-SELECT d.id, d.code, d.short_code, d.os, p.last_seen_at, p.cpu, p.ram, p.temperature,
+SELECT d.id, d.code, d.short_code, d.room_id, d.seat_x, d.seat_y, d.os, d.enrolled_at, d.maintenance_since,
+       p.last_seen_at, p.cpu, p.ram, p.temperature,
        p.clock_offset_ms, p.duplicate_since, p.goodbye_reason, p.agent_version
 FROM devices d LEFT JOIN device_presence p ON p.device_id = d.id
-ORDER BY d.code NULLS FIRST, d.short_code
+WHERE d.retired_at IS NULL AND ($1::uuid IS NULL OR d.id = $1)
+ORDER BY length(d.code) NULLS FIRST, d.code, d.short_code
 `
 
 type ListDevicesRow struct {
-	ID             uuid.UUID
-	Code           *string
-	ShortCode      string
-	Os             string
-	LastSeenAt     *time.Time
-	Cpu            *float32
-	Ram            *float32
-	Temperature    *float32
-	ClockOffsetMs  pgtype.Int8
-	DuplicateSince *time.Time
-	GoodbyeReason  *string
-	AgentVersion   *string
+	ID               uuid.UUID
+	Code             *string
+	ShortCode        string
+	RoomID           *uuid.UUID
+	SeatX            *int16
+	SeatY            *int16
+	Os               string
+	EnrolledAt       time.Time
+	MaintenanceSince *time.Time
+	LastSeenAt       *time.Time
+	Cpu              *float32
+	Ram              *float32
+	Temperature      *float32
+	ClockOffsetMs    pgtype.Int8
+	DuplicateSince   *time.Time
+	GoodbyeReason    *string
+	AgentVersion     *string
 }
 
-func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
-	rows, err := q.db.Query(ctx, listDevices)
+func (q *Queries) ListDevices(ctx context.Context, deviceID *uuid.UUID) ([]ListDevicesRow, error) {
+	rows, err := q.db.Query(ctx, listDevices, deviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +405,12 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.ID,
 			&i.Code,
 			&i.ShortCode,
+			&i.RoomID,
+			&i.SeatX,
+			&i.SeatY,
 			&i.Os,
+			&i.EnrolledAt,
+			&i.MaintenanceSince,
 			&i.LastSeenAt,
 			&i.Cpu,
 			&i.Ram,
@@ -256,6 +430,81 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 	return items, nil
 }
 
+const listRooms = `-- name: ListRooms :many
+SELECT id, code, name, plan_columns, plan_rows FROM rooms ORDER BY length(code), code
+`
+
+type ListRoomsRow struct {
+	ID          uuid.UUID
+	Code        string
+	Name        string
+	PlanColumns int16
+	PlanRows    int16
+}
+
+func (q *Queries) ListRooms(ctx context.Context) ([]ListRoomsRow, error) {
+	rows, err := q.db.Query(ctx, listRooms)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoomsRow
+	for rows.Next() {
+		var i ListRoomsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Code,
+			&i.Name,
+			&i.PlanColumns,
+			&i.PlanRows,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const placeDevice = `-- name: PlaceDevice :exec
+UPDATE devices SET code = $2, room_id = $3, seat_x = $4, seat_y = $5 WHERE id = $1
+`
+
+type PlaceDeviceParams struct {
+	ID     uuid.UUID
+	Code   *string
+	RoomID *uuid.UUID
+	SeatX  *int16
+	SeatY  *int16
+}
+
+func (q *Queries) PlaceDevice(ctx context.Context, arg PlaceDeviceParams) error {
+	_, err := q.db.Exec(ctx, placeDevice,
+		arg.ID,
+		arg.Code,
+		arg.RoomID,
+		arg.SeatX,
+		arg.SeatY,
+	)
+	return err
+}
+
+const retireDevice = `-- name: RetireDevice :exec
+UPDATE devices SET retired_at = $2, code = NULL, room_id = NULL, seat_x = NULL, seat_y = NULL, maintenance_since = NULL WHERE id = $1
+`
+
+type RetireDeviceParams struct {
+	ID        uuid.UUID
+	RetiredAt *time.Time
+}
+
+func (q *Queries) RetireDevice(ctx context.Context, arg RetireDeviceParams) error {
+	_, err := q.db.Exec(ctx, retireDevice, arg.ID, arg.RetiredAt)
+	return err
+}
+
 const revokeCredentials = `-- name: RevokeCredentials :execrows
 UPDATE agent_credentials c SET revoked_at = $2
 FROM devices d
@@ -273,6 +522,56 @@ func (q *Queries) RevokeCredentials(ctx context.Context, arg RevokeCredentialsPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const revokeDevice = `-- name: RevokeDevice :exec
+UPDATE agent_credentials SET revoked_at = $2 WHERE device_id = $1 AND revoked_at IS NULL
+`
+
+type RevokeDeviceParams struct {
+	DeviceID  uuid.UUID
+	RevokedAt *time.Time
+}
+
+func (q *Queries) RevokeDevice(ctx context.Context, arg RevokeDeviceParams) error {
+	_, err := q.db.Exec(ctx, revokeDevice, arg.DeviceID, arg.RevokedAt)
+	return err
+}
+
+const roomDevices = `-- name: RoomDevices :many
+SELECT id, code, seat_x, seat_y FROM devices WHERE room_id = $1 ORDER BY length(code), code, short_code
+`
+
+type RoomDevicesRow struct {
+	ID    uuid.UUID
+	Code  *string
+	SeatX *int16
+	SeatY *int16
+}
+
+func (q *Queries) RoomDevices(ctx context.Context, roomID *uuid.UUID) ([]RoomDevicesRow, error) {
+	rows, err := q.db.Query(ctx, roomDevices, roomID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RoomDevicesRow
+	for rows.Next() {
+		var i RoomDevicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Code,
+			&i.SeatX,
+			&i.SeatY,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const roomIDByCode = `-- name: RoomIDByCode :one
@@ -307,6 +606,62 @@ func (q *Queries) SayGoodbye(ctx context.Context, arg SayGoodbyeParams) error {
 	return err
 }
 
+const setMaintenance = `-- name: SetMaintenance :exec
+UPDATE devices SET maintenance_since = $2 WHERE id = $1
+`
+
+type SetMaintenanceParams struct {
+	ID               uuid.UUID
+	MaintenanceSince *time.Time
+}
+
+func (q *Queries) SetMaintenance(ctx context.Context, arg SetMaintenanceParams) error {
+	_, err := q.db.Exec(ctx, setMaintenance, arg.ID, arg.MaintenanceSince)
+	return err
+}
+
+const setSeat = `-- name: SetSeat :exec
+UPDATE devices SET seat_x = $3, seat_y = $4 WHERE id = $1 AND room_id = $2
+`
+
+type SetSeatParams struct {
+	ID     uuid.UUID
+	RoomID *uuid.UUID
+	SeatX  *int16
+	SeatY  *int16
+}
+
+func (q *Queries) SetSeat(ctx context.Context, arg SetSeatParams) error {
+	_, err := q.db.Exec(ctx, setSeat,
+		arg.ID,
+		arg.RoomID,
+		arg.SeatX,
+		arg.SeatY,
+	)
+	return err
+}
+
+const updateRoom = `-- name: UpdateRoom :exec
+UPDATE rooms SET name = $2, plan_columns = $3, plan_rows = $4 WHERE id = $1
+`
+
+type UpdateRoomParams struct {
+	ID          uuid.UUID
+	Name        string
+	PlanColumns int16
+	PlanRows    int16
+}
+
+func (q *Queries) UpdateRoom(ctx context.Context, arg UpdateRoomParams) error {
+	_, err := q.db.Exec(ctx, updateRoom,
+		arg.ID,
+		arg.Name,
+		arg.PlanColumns,
+		arg.PlanRows,
+	)
+	return err
+}
+
 const useToken = `-- name: UseToken :execrows
 UPDATE enrollment_tokens SET uses = uses + 1
 WHERE token_hash = $1 AND uses < max_uses AND expires_at > $2
@@ -323,4 +678,28 @@ func (q *Queries) UseToken(ctx context.Context, arg UseTokenParams) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const userRooms = `-- name: UserRooms :many
+SELECT room_id FROM user_rooms WHERE user_id = $1
+`
+
+func (q *Queries) UserRooms(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, userRooms, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var room_id uuid.UUID
+		if err := rows.Scan(&room_id); err != nil {
+			return nil, err
+		}
+		items = append(items, room_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

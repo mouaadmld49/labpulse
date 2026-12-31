@@ -1,36 +1,8 @@
-import { createHmac } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
-
-const password = "mot de passe de test";
-
-/** Plays the part of the authenticator app. */
-function totp(secret: string, now = Date.now()) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const bits = [...secret.replaceAll(" ", "")]
-    .map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0"))
-    .join("");
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
-  const step = Buffer.alloc(8);
-  step.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
-  const mac = createHmac("sha1", key).update(step).digest();
-  const offset = (mac.at(-1) ?? 0) & 15;
-  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
-
-async function signIn(page: Page, email: string, secret = password) {
-  await page.getByLabel("Adresse e-mail").fill(email);
-  await page.getByLabel("Mot de passe").fill(secret);
-  await page.getByRole("button", { name: "Se connecter" }).click();
-}
+import { expect, test } from "@playwright/test";
+import { password, signIn, signOut, totp, watchConsole } from "./helpers";
 
 test("an administrator signs in, creates a technician, and rights apply", async ({ page }) => {
-  const problems: string[] = [];
-  page.on("console", (m) => {
-    // The browser logs expected 4xx responses as errors.
-    if (m.type() === "error" && !m.text().startsWith("Failed to load resource"))
-      problems.push(m.text());
-  });
-  page.on("pageerror", (e) => problems.push(e.message));
+  const problems = watchConsole(page);
 
   // The requested page is kept through the whole sign-in.
   await page.goto("/comptes");
@@ -68,17 +40,18 @@ test("an administrator signs in, creates a technician, and rights apply", async 
   await page.getByRole("button", { name: "Français" }).click();
 
   // Second sign-in, with a recovery code.
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await signOut(page);
   await signIn(page, "admin@ecole.ma");
   await page.getByLabel("Code").fill(recovery);
   await page.getByRole("button", { name: "Vérifier" }).click();
-  await expect(page.getByRole("heading", { name: "Comptes" })).toBeVisible();
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page.getByRole("heading", { name: "Salles", exact: true })).toBeVisible();
+  await signOut(page);
 
   // The technician sees neither the menu entry nor the data.
   await signIn(page, "karim@ecole.ma");
   await expect(page.getByRole("link", { name: "Salles" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Comptes" })).toHaveCount(0);
+  await page.goto("/comptes");
   await expect(page.getByRole("alert")).toHaveText("Votre rôle ne permet pas cette action.");
 
   expect(problems).toEqual([]);

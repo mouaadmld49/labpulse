@@ -40,6 +40,8 @@ func (h *HTTP) Routes(r chi.Router) {
 		r.Post("/auth/totp/enable", h.enableTOTP)
 		r.Post("/auth/totp/verify", h.verifyTOTP)
 	})
+	// Every role has PermView: this only asks for a complete session.
+	r.With(h.Require(PermView)).Post("/auth/password", h.changePassword)
 	r.Group(func(r chi.Router) {
 		r.Use(h.Require(PermManageUsers))
 		r.Get("/users", h.listUsers)
@@ -80,6 +82,24 @@ func (h *HTTP) Require(perm Permission) func(http.Handler) http.Handler {
 			}
 		}))
 	}
+}
+
+// StillAllowed checks the session again, for a connection that stays open.
+func (h *HTTP) StillAllowed(perm Permission) func(*http.Request) bool {
+	return func(r *http.Request) bool {
+		cookie, err := r.Cookie(cookieName)
+		if err != nil {
+			return false
+		}
+		p, err := h.svc.Authenticate(r.Context(), cookie.Value)
+		return err == nil && p.State == StateActive && p.User.Role.Can(perm)
+	}
+}
+
+// CurrentUser returns the person authenticated by Require.
+func CurrentUser(ctx context.Context) User {
+	p, _ := ctx.Value(principalKey{}).(Principal)
+	return p.User
 }
 
 func principal(r *http.Request) Principal {
@@ -181,6 +201,21 @@ func (h *HTTP) verifyTOTP(w http.ResponseWriter, r *http.Request) {
 	platform.WriteJSON(w, http.StatusOK, sessionJSON{StateActive, toJSON(p.User)})
 }
 
+func (h *HTTP) changePassword(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Current string `json:"current"`
+		Next    string `json:"next"`
+	}
+	if !platform.ReadJSON(w, r, &in) {
+		return
+	}
+	if err := h.svc.ChangePassword(r.Context(), principal(r), in.Current, in.Next); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *HTTP) listUsers(w http.ResponseWriter, r *http.Request) {
 	limit := 50
 	if s := r.URL.Query().Get("limit"); s != "" {
@@ -246,6 +281,7 @@ func (h *HTTP) updateUser(w http.ResponseWriter, r *http.Request) {
 		DisplayName *string `json:"displayName"`
 		Role        *Role   `json:"role"`
 		Disabled    *bool   `json:"disabled"`
+		Password    *string `json:"password"`
 	}
 	if !platform.ReadJSON(w, r, &in) {
 		return
@@ -272,6 +308,7 @@ var problems = []struct {
 }{
 	{ErrInvalidCredentials, http.StatusUnauthorized, "invalid_credentials"},
 	{ErrNoSession, http.StatusUnauthorized, "no_session"},
+	{ErrWrongPassword, http.StatusUnprocessableEntity, "wrong_password"},
 	{ErrInvalidCode, http.StatusUnprocessableEntity, "invalid_code"},
 	{ErrTooManyAttempts, http.StatusTooManyRequests, "too_many_attempts"},
 	{ErrWrongState, http.StatusConflict, "wrong_state"},

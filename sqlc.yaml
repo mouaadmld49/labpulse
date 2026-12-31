@@ -11,6 +11,8 @@ sql:
         omit_unused_structs: true
         overrides:
           - {db_type: pg_catalog.float4, nullable: true, go_type: {type: float32, pointer: true}}
+          - {db_type: pg_catalog.int2, nullable: true, go_type: {type: int16, pointer: true}}
+          - {db_type: smallint, nullable: true, go_type: {type: int16, pointer: true}}
           - {db_type: pg_catalog.text, nullable: true, go_type: {type: string, pointer: true}}
           - {db_type: text, nullable: true, go_type: {type: string, pointer: true}}
           - {db_type: real, nullable: true, go_type: {type: float32, pointer: true}}

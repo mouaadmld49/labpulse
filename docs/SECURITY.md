@@ -1,6 +1,6 @@
 # Sécurité
 
-Ébauche, à jour de la phase 2. Le modèle de menaces complet, avec le cas « serveur compromis », sera écrit en phase 7.
+Ébauche, à jour de la phase 3. Le modèle de menaces complet, avec le cas « serveur compromis », sera écrit en phase 7.
 
 ## En place
 
@@ -21,14 +21,17 @@
 | Vol du secret sur le poste | Dossier lisible par les seuls administrateurs |
 | Poste copié avec son identité | Détecté : les deux agents alternent. Remarque dans `make devices` |
 
-Désactiver un compte ou changer son rôle ferme ses sessions. Un administrateur ne peut pas le faire sur lui-même : il en reste donc toujours un.
+Un technicien ne voit que ses salles : l'API répond « introuvable » pour les autres, et le flux en direct ne les envoie pas.
+
+Désactiver un compte, changer son rôle ou son mot de passe ferme ses sessions. Un administrateur ne peut pas le faire sur lui-même : il en reste donc toujours un.
 
 ## Limites connues
 
 - Les limites d'essais sont en mémoire : un redémarrage du serveur les efface.
 - Quelqu'un du réseau peut bloquer un compte 15 minutes en multipliant les essais.
 - Avec Docker Desktop, le serveur peut voir la même adresse pour tous les visiteurs. La limite par adresse est alors commune.
-- Une personne ne peut pas encore changer son mot de passe : l'administrateur le connaît.
+- L'administrateur choisit le premier mot de passe d'une personne. Elle peut le changer ensuite, mais rien ne l'y oblige.
+- Une page ouverte compte comme une activité : la session dure alors 12 h au lieu de 2 h. Il faut se déconnecter sur un PC partagé.
 - Un administrateur d'un PC peut lire le secret de ce PC et envoyer de fausses mesures, pour ce poste seulement.
 - L'agent n'est pas encore signé par un certificat reconnu : Windows peut afficher un avertissement.
 - Le certificat est créé localement. Les deux cas, avec et sans domaine, seront traités en phase 7.

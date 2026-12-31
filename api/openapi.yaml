@@ -138,10 +138,248 @@ paths:
                 displayName: { type: string }
                 role: { $ref: "#/components/schemas/Role" }
                 disabled: { type: boolean }
+                password: { type: string, description: New password chosen by the administrator }
       responses:
         "200":
           description: Account changed
           content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /auth/password:
+    post:
+      operationId: changePassword
+      summary: Change own password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [current, next]
+              properties:
+                current: { type: string }
+                next: { type: string }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /rooms:
+    get:
+      operationId: listRooms
+      summary: Rooms that the person may see, with their computers
+      responses:
+        "200":
+          description: Rooms
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Room" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createRoom
+      summary: Create a room (administrator)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, name, columns, rows]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                columns: { type: integer }
+                rows: { type: integer }
+      responses:
+        "201":
+          description: Room created
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [id, code], properties: { id: { type: string, format: uuid }, code: { type: string } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /rooms/{id}:
+    put:
+      operationId: changeRoom
+      summary: Change a room and its plan (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, columns, rows, seats]
+              properties:
+                name: { type: string }
+                columns: { type: integer }
+                rows: { type: integer }
+                seats:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [deviceId, x, y]
+                    properties:
+                      deviceId: { type: string, format: uuid }
+                      x: { type: integer }
+                      y: { type: integer }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteRoom
+      summary: Delete an empty room (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/unplaced:
+    get:
+      operationId: listUnplaced
+      summary: Computers waiting for a place (administrator)
+      responses:
+        "200":
+          description: Computers
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Device" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}:
+    get:
+      operationId: getDevice
+      summary: One computer and its hardware
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Computer
+          content: { application/json: { schema: { $ref: "#/components/schemas/DeviceDetail" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/history:
+    get:
+      operationId: getHistory
+      summary: Measures over a period
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: span, in: query, required: true, schema: { type: string, enum: [24h, 7d, 12m] } }
+      responses:
+        "200":
+          description: Regular steps, with null where nothing was measured
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [points], properties: { points: { type: array, items: { $ref: "#/components/schemas/HistoryPoint" } } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/storage:
+    get:
+      operationId: getStorage
+      summary: Volumes and disk health
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Storage
+          content: { application/json: { schema: { $ref: "#/components/schemas/Storage" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/place:
+    put:
+      operationId: placeDevice
+      summary: Give a code to a computer; the code chooses the room (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string }
+                replace: { type: boolean, description: Retire the computer that has this code }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/maintenance:
+    put:
+      operationId: setMaintenance
+      summary: Mark a computer as being repaired, or not
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [on]
+              properties:
+                on: { type: boolean }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/retire:
+    post:
+      operationId: retireDevice
+      summary: Remove a computer and refuse its agent (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /devices/{id}/forget-duplicate:
+    post:
+      operationId: forgetDuplicate
+      summary: Remove the warning about a copied identity (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /enrollment-keys:
+    post:
+      operationId: createEnrollmentKey
+      summary: Make an installation key, valid 24 hours (administrator)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [uses]
+              properties:
+                uses: { type: integer }
+      responses:
+        "201":
+          description: Key, shown only once
+          content: { application/json: { schema: { type: object, additionalProperties: false, required: [key, server], properties: { key: { type: string }, server: { type: string } } } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /users/{id}/rooms:
+    get:
+      operationId: getUserRooms
+      summary: Rooms given to a technician (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Rooms
+          content: { application/json: { schema: { $ref: "#/components/schemas/RoomIds" } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: setUserRooms
+      summary: Replace the rooms given to a technician (administrator)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RoomIds" } } }
+      responses:
+        "204": { description: Done }
+        default: { $ref: "#/components/responses/Problem" }
+  /stream:
+    get:
+      operationId: stream
+      summary: Live changes. Events - devices (array of Device), structure, ping
+      responses:
+        "200":
+          description: Server-Sent Events
+          content: { text/event-stream: { schema: { type: string } } }
         default: { $ref: "#/components/responses/Problem" }
 components:
   requestBodies:
@@ -185,6 +423,125 @@ components:
       properties:
         state: { type: string, enum: [active, totp_required, totp_setup_required] }
         user: { $ref: "#/components/schemas/User" }
+    DeviceState:
+      type: string
+      enum: [maintenance, unreachable, alert, "off", online]
+    Device:
+      type: object
+      additionalProperties: false
+      required: [id, code, shortCode, os, state, seat, lastSeenAt, cpu, ram, temperature, duplicate]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, nullable: true }
+        shortCode: { type: string }
+        os: { type: string, enum: [windows, linux] }
+        state: { $ref: "#/components/schemas/DeviceState" }
+        seat:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [x, y]
+          properties: { x: { type: integer }, y: { type: integer } }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+        cpu: { type: integer, nullable: true }
+        ram: { type: integer, nullable: true }
+        temperature: { type: integer, nullable: true }
+        duplicate: { type: boolean }
+    DeviceDetail:
+      type: object
+      additionalProperties: false
+      required: [id, code, shortCode, os, state, seat, lastSeenAt, cpu, ram, temperature, duplicate, agentVersion, enrolledAt, clockOffsetSeconds, components, inventoryAt]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, nullable: true }
+        shortCode: { type: string }
+        os: { type: string, enum: [windows, linux] }
+        state: { $ref: "#/components/schemas/DeviceState" }
+        seat:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [x, y]
+          properties: { x: { type: integer }, y: { type: integer } }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+        cpu: { type: integer, nullable: true }
+        ram: { type: integer, nullable: true }
+        temperature: { type: integer, nullable: true }
+        duplicate: { type: boolean }
+        agentVersion: { type: string, nullable: true }
+        enrolledAt: { type: string, format: date-time }
+        clockOffsetSeconds: { type: integer }
+        inventoryAt: { type: string, format: date-time, nullable: true }
+        components:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, model, bytes]
+            properties:
+              kind: { type: string, enum: [cpu, board, memory, disk, gpu] }
+              model: { type: string }
+              bytes: { type: integer, format: int64, nullable: true }
+    Room:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, columns, rows, devices]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        columns: { type: integer }
+        rows: { type: integer }
+        devices: { type: array, items: { $ref: "#/components/schemas/Device" } }
+    RoomIds:
+      type: object
+      additionalProperties: false
+      required: [roomIds]
+      properties:
+        roomIds: { type: array, items: { type: string, format: uuid } }
+    Stat:
+      type: object
+      additionalProperties: false
+      required: [min, avg, max]
+      properties:
+        min: { type: number, nullable: true }
+        avg: { type: number, nullable: true }
+        max: { type: number, nullable: true }
+    HistoryPoint:
+      type: object
+      additionalProperties: false
+      required: [at, cpu, ram, temperature]
+      properties:
+        at: { type: string, format: date-time }
+        cpu: { $ref: "#/components/schemas/Stat" }
+        ram: { $ref: "#/components/schemas/Stat" }
+        temperature: { $ref: "#/components/schemas/Stat" }
+    Storage:
+      type: object
+      additionalProperties: false
+      required: [volumes, disks]
+      properties:
+        volumes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, totalBytes, usedBytes, at]
+            properties:
+              name: { type: string }
+              totalBytes: { type: integer, format: int64 }
+              usedBytes: { type: integer, format: int64 }
+              at: { type: string, format: date-time }
+        disks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [model, passed, checkedAt]
+            properties:
+              model: { type: string }
+              passed: { type: boolean }
+              checkedAt: { type: string, format: date-time }
     Problem:
       type: object
       additionalProperties: false

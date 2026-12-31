@@ -17,8 +17,8 @@ Seul Caddy a un port ouvert. La base est sur un réseau Docker sans accès exté
 | `internal/server/platform` | Configuration, base, transactions, horloge, erreurs HTTP, limite de débit |
 | `internal/server/audit` | Écrit le journal d'audit |
 | `internal/server/auth` | Comptes, sessions, double authentification, rôles |
-| `internal/server/devices` | Salles, postes, clés d'installation, présence, inventaires |
-| `internal/server/ingest` | Mesures : réception, résumés par heure, suppression des anciennes |
+| `internal/server/devices` | Salles et plans, postes, clés d'installation, présence, inventaires, états en direct |
+| `internal/server/ingest` | Mesures : réception, résumés par heure, courbes, suppression des anciennes |
 | `internal/server` | Assemble les modules et lance les tâches de fond |
 | `internal/protocol` | Messages échangés entre l'agent et le serveur |
 | `internal/agent` | L'agent : `collector` (mesures), `buffer` (file locale), `transport`, `service` |
@@ -33,6 +33,14 @@ Seul Caddy a un port ouvert. La base est sur un réseau Docker sans accès exté
 5. Quand une heure est finie, le serveur la résume. Une donnée en retard relance ce calcul.
 
 L'heure d'une minute est fixée une seule fois, avec l'heure du serveur. Tant que l'agent n'a jamais joint le serveur, il garde ses minutes en mémoire.
+
+## États en direct
+
+Toutes les 2 s, le serveur calcule l'état de chaque poste et compare avec le résultat précédent. Seules les différences partent vers les navigateurs, par SSE ([ADR 6](adr/0006-etats-en-direct.md)).
+
+Le navigateur lit d'abord toutes les salles (`GET /rooms`), puis applique les changements reçus (`web/src/lib/live.ts`). Après une coupure, il relit tout. Un signal toutes les 15 s lui permet de distinguer une salle calme d'une connexion perdue : dans ce cas, un bandeau donne l'heure des dernières informations.
+
+Un poste passe à « injoignable » après 30 s de silence, donc 32 s environ à l'écran. Pendant les 2 min qui suivent un démarrage du serveur, les postes qui étaient en ligne gardent cet état, le temps de revenir.
 
 ## Clé d'installation
 

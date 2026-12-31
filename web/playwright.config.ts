@@ -10,6 +10,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.LABPULSE_URL ?? "https://localhost:8443",
     ignoreHTTPSErrors: true,
+    actionTimeout: 10_000,
     locale: "fr-FR",
     trace: "retain-on-failure",
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
