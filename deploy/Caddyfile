@@ -1,0 +1,32 @@
+{
+	admin off
+	# Without a domain name, Caddy signs its own certificate.
+	skip_install_trust
+}
+
+https://{$LABPULSE_HOST} {
+	tls internal
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy server:8080
+	}
+
+	handle {
+		root /srv
+		# File names in /assets change with their content.
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		@pages not path /assets/*
+		header @pages Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

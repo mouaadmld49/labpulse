@@ -1,0 +1,57 @@
+# Started by `make dev`, which first creates .env with random secrets.
+name: labpulse
+
+services:
+  db:
+    image: postgres:19.0-alpine # keep in step with platformtest.PostgresImage
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: labpulse
+      POSTGRES_DB: labpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make dev}
+    volumes: [db:/var/lib/postgresql]
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U labpulse"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build: { context: .., dockerfile: deploy/server.Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      LABPULSE_DATABASE_URL: postgres://labpulse:${POSTGRES_PASSWORD}@db:5432/labpulse?sslmode=disable
+      LABPULSE_SECRET_KEY: ${LABPULSE_SECRET_KEY:?run make dev}
+      LABPULSE_LISTEN: ":8080"
+      LABPULSE_TRUST_PROXY: "true"
+    networks: [data, front]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, /server, healthcheck]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+      start_period: 30s
+
+  web:
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    restart: unless-stopped
+    depends_on: { server: { condition: service_healthy } }
+    environment:
+      LABPULSE_HOST: ${LABPULSE_HOST:-localhost}
+    ports: ["${LABPULSE_HTTPS_PORT:-8443}:443"]
+    volumes: [caddy:/data]
+    networks: [front]
+
+networks:
+  # The database is not reachable from outside.
+  data: { internal: true }
+  front:
+
+volumes:
+  db:
+  caddy:

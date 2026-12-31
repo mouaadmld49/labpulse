@@ -1,0 +1,50 @@
+COMPOSE = docker compose --env-file .env -f deploy/compose.yaml
+SQLC = go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.32.0
+GOLANGCI = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+GOVULNCHECK = go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
+
+.PHONY: help dev admin stop logs test e2e lint audit generate build
+
+help: ## Affiche cette aide
+	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
+
+dev: ## Lance la base, le serveur et l'interface
+	@sh deploy/init-env.sh
+	$(COMPOSE) up --build --detach --wait
+	@. ./.env; echo; echo "LabPulse est prêt : https://$$LABPULSE_HOST:$$LABPULSE_HTTPS_PORT"
+
+admin: ## Crée un administrateur : make admin email=... name="..."
+	$(COMPOSE) exec server /server create-admin -email "$(email)" -name "$(name)"
+
+stop: ## Arrête tout, sans effacer les données
+	$(COMPOSE) down
+
+logs: ## Affiche les journaux
+	$(COMPOSE) logs --follow --tail 100
+
+web/node_modules: web/package-lock.json
+	cd web && npm ci
+	@touch web/node_modules
+
+test: web/node_modules ## Tests du serveur (Docker nécessaire) et de l'interface
+	go test ./...
+	cd web && npm test
+
+e2e: web/node_modules ## Parcours complets dans un navigateur, sur une installation temporaire
+	sh deploy/e2e.sh
+
+lint: web/node_modules ## Vérifie le format et la qualité du code
+	$(GOLANGCI) run ./...
+	cd web && npm run typecheck && npm run lint
+
+audit: web/node_modules ## Cherche les failles connues dans les dépendances
+	$(GOVULNCHECK) ./...
+	cd web && npm audit
+
+generate: web/node_modules ## Régénère le code SQL et le client de l'API
+	$(SQLC) generate
+	cd web && npm run generate
+
+build: ## Compile pour Linux et Windows dans bin/
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o bin/linux/ ./cmd/...
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o bin/windows/ ./cmd/...
