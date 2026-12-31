@@ -43,7 +43,7 @@ http://:8480 {
 https://localhost, https://{$LABPULSE_HOST} {
 	import report
 	import authority
-	tls internal
+	tls {$LABPULSE_TLS:internal}
 	encode zstd gzip
 
 	@interface not path /r/*

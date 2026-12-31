@@ -171,17 +171,9 @@ func (c *Client) Post(ctx context.Context, path string, in, out any) (err error)
 		start := time.Now()
 		defer func() { c.Observe(path, time.Since(start), err) }()
 	}
-	body, err := json.Marshal(in)
+	req, err := c.request(ctx, path, in)
 	if err != nil {
 		return err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+path, bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if c.secret != "" {
-		req.Header.Set("Authorization", "Bearer "+c.secret)
 	}
 	res, err := c.http.Do(req)
 	if err != nil {
@@ -205,4 +197,44 @@ func (c *Client) Post(ctx context.Context, path string, in, out any) (err error)
 		return nil
 	}
 	return json.Unmarshal(answer, out)
+}
+
+func (c *Client) request(ctx context.Context, path string, in any) (*http.Request, error) {
+	body, err := json.Marshal(in)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+path, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if c.secret != "" {
+		req.Header.Set("Authorization", "Bearer "+c.secret)
+	}
+	return req, nil
+}
+
+// Download writes a file to to, without keeping it in memory. A file larger than
+// maxBytes is an error.
+func (c *Client) Download(ctx context.Context, path string, to io.Writer, maxBytes int64) error {
+	req, err := c.request(ctx, path, struct{}{})
+	if err != nil {
+		return err
+	}
+	slow := *c.http // several megabytes, on a weak Wi-Fi
+	slow.Timeout = 10 * time.Minute
+	res, err := slow.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return &StatusError{res.StatusCode, ""}
+	}
+	n, err := io.Copy(to, io.LimitReader(res.Body, maxBytes+1))
+	if err == nil && n > maxBytes {
+		err = errors.New("file larger than announced")
+	}
+	return err
 }

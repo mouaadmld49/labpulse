@@ -2,7 +2,7 @@
 
 Surveillance et maintenance des salles informatiques, sur le réseau local et sans Internet.
 
-Aujourd'hui (phase 6) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes, signalement par QR code, tickets, mode examen, rapports PDF et Excel. L'installation dans une école sera préparée en phase 7. Voir [docs/PLAN.md](docs/PLAN.md).
+Aujourd'hui (phase 7) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes, signalement par QR code, tickets, mode examen, rapports PDF et Excel. Pour installer une école sans Internet : [docs/INSTALL.md](docs/INSTALL.md). Voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Essayer sur ton ordinateur
 
@@ -64,7 +64,7 @@ Pour tout enlever, dans le même PowerShell :
 .\labpulse-agent.exe uninstall
 ```
 
-Pour surveiller un **autre** PC, le serveur doit être joignable par le réseau : ce sera traité dans `INSTALL.md`, en phase 7.
+Pour surveiller un **autre** PC, le serveur doit être joignable par le réseau : voir `docs/INSTALL.md`.
 
 ## Essayer avec de faux postes
 

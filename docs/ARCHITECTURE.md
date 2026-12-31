@@ -23,6 +23,9 @@ Seul Caddy a des ports ouverts : 8443 en HTTPS pour tout, et 8480 en HTTP pour l
 | `internal/server/tickets` | Page du QR code, tickets, photos, effacement des données des visiteurs |
 | `internal/server/exam` | Examens annoncés, contrôle « prêt » d'une salle |
 | `internal/server/reports` | Rapports à l'écran, en PDF et en Excel |
+| `internal/server/updates` | Transmet les agents signés, sans pouvoir en fabriquer |
+| `cmd/release` | Signe les agents, sur l'ordinateur du développeur seulement |
+| `deploy/server` | Installation d'une école : `install.sh`, commande `labpulse`, sauvegardes |
 | `internal/server` | Assemble les modules et lance les tâches de fond |
 | `internal/protocol` | Messages échangés entre l'agent et le serveur |
 | `internal/agent` | L'agent : `collector` (mesures), `buffer` (file locale), `transport`, `service` |

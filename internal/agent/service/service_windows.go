@@ -33,6 +33,9 @@ const (
 	privateACL = "D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
 )
 
+// ProgramPath is where the installed program is.
+func ProgramPath() string { return filepath.Join(programDir, "labpulse-agent.exe") }
+
 // Prepare creates the protected state folder.
 func Prepare() error {
 	if !windows.GetCurrentProcessToken().IsElevated() {
@@ -63,7 +66,7 @@ func Install() error {
 	if err := remove(m); err != nil {
 		return err
 	}
-	path := filepath.Join(programDir, "labpulse-agent.exe")
+	path := ProgramPath()
 	if err := copyProgram(path); err != nil {
 		return err
 	}

@@ -47,6 +47,12 @@ type Agent struct {
 	queued    chan struct{}
 	inventory chan struct{}
 
+	updater   Updater // nil: this agent never replaces itself
+	system    string
+	offers    chan string
+	spread    time.Duration
+	confirmed sync.Once
+
 	// sending keeps heartbeats and the goodbye in order.
 	sending sync.Mutex
 
@@ -65,14 +71,20 @@ func New(client *transport.Client, source collector.Source, queue *buffer.Queue,
 		client: client, source: source, queue: queue, now: now, log: log,
 		instance: uuid.NewString(), config: protocol.DefaultConfig(),
 		latest: make(chan collector.Reading, 1), queued: make(chan struct{}, 1),
-		inventory: make(chan struct{}, 1),
+		inventory: make(chan struct{}, 1), offers: make(chan string, 1), spread: updateSpread,
 	}
 }
 
 // Run works until ctx ends, then announces the stop. reason is asked at that
 // moment; an empty reason means no announcement, as in a power cut.
 func (a *Agent) Run(ctx context.Context, power <-chan PowerEvent, reason func() string) {
+	asked := ctx
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	var wg sync.WaitGroup
+	if a.updater != nil {
+		wg.Go(func() { a.updates(ctx, stop) })
+	}
 	wg.Go(func() { a.heartbeats(ctx) })
 	wg.Go(func() { a.deliveries(ctx) })
 	wg.Go(func() { a.inventories(ctx) })
@@ -84,6 +96,9 @@ func (a *Agent) Run(ctx context.Context, power <-chan PowerEvent, reason func() 
 	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	defer a.client.Close()
+	if asked.Err() == nil {
+		return // replaced: the new version comes in a few seconds
+	}
 	if why := reason(); why != "" {
 		a.goodbye(stopCtx, why)
 		_, _ = a.deliver(stopCtx)
@@ -217,6 +232,9 @@ func (a *Agent) heartbeat(ctx context.Context, r collector.Reading) {
 		CPU: r.CPU, RAM: r.RAM, Temperature: r.Temperature,
 	}, &answer)
 	first := false
+	if err == nil {
+		a.reached(answer)
+	}
 	a.mu.Lock()
 	defer func() {
 		a.mu.Unlock()

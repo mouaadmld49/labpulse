@@ -65,6 +65,27 @@ jobs:
       - run: make generate
       - run: git diff --exit-code
 
+  install:
+    name: Installation without Internet, backup and restoration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck deploy/*.sh deploy/server/install.sh deploy/server/labpulse deploy/linux/*
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - name: A signing key for this test only
+        run: |
+          go run ./cmd/release keygen -key "$RUNNER_TEMP/signing.key" -public "$RUNNER_TEMP/public.key"
+          cp "$RUNNER_TEMP/public.key" internal/agent/update/public.key
+          echo "LABPULSE_SIGNING_KEY=$RUNNER_TEMP/signing.key" >> "$GITHUB_ENV"
+      - run: make package ubuntu=24.04
+      - name: The next version of the agent
+        run: |
+          echo 0.99.0 > VERSION
+          sh deploy/sign-agents.sh "$RUNNER_TEMP/next"
+          cp VERSION "$RUNNER_TEMP/next/"
+      - run: sudo LABPULSE_THROWAWAY_MACHINE=yes sh deploy/install-test.sh "$PWD"/dist/labpulse-* "$RUNNER_TEMP/next"
+
   e2e:
     runs-on: ubuntu-latest
     steps:

@@ -439,6 +439,9 @@ export const fr = {
   "error.invalid_exam":
     "Vérifiez le nom et les dates. La fin doit être après le début, et dans le futur.",
   "error.invalid_report": "Choisissez une période valable, de 13 mois au plus.",
+  "backup.failed":
+    "La dernière sauvegarde n'est pas complète. Vérifiez que le disque externe est branché.",
+  "backup.late": "Aucune sauvegarde depuis plus de 3 jours. Vérifiez le serveur.",
 } as const;
 
 export type MessageKey = keyof typeof fr;

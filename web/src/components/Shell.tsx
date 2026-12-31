@@ -8,7 +8,7 @@ import { useLogout, UserContext } from "../features/auth/session";
 import { unplacedQuery } from "../features/rooms/queries";
 import { openTicketsQuery } from "../features/tickets/queries";
 import { useI18n } from "../i18n";
-import type { User } from "../lib/api";
+import { api, unwrap, type User } from "../lib/api";
 import { useFormat } from "../lib/format";
 import { useLive } from "../lib/live";
 import { Logo } from "./Logo";
@@ -92,6 +92,22 @@ function UnplacedLink() {
   );
 }
 
+/** A backup that stopped is dangerous: everybody counts on it. */
+function BackupWarning() {
+  const { t } = useI18n();
+  const { data } = useQuery({
+    queryKey: ["system"],
+    queryFn: () => unwrap(api.GET("/system")),
+    refetchInterval: 10 * 60_000,
+  });
+  if (data?.backup !== "failed" && data?.backup !== "late") return null;
+  return (
+    <p role="alert" className="bg-alert px-4 py-2 text-center font-medium text-on-alert">
+      {t(`backup.${data.backup}`)}
+    </p>
+  );
+}
+
 export function Shell({ user }: { user: User }) {
   const { t } = useI18n();
   const f = useFormat();
@@ -143,6 +159,7 @@ export function Shell({ user }: { user: User }) {
           {t("live.lost", { time: f.time(lostSince) })}
         </p>
       )}
+      {user.role === "admin" && <BackupWarning />}
       <main
         id="content"
         tabIndex={-1}

@@ -207,6 +207,17 @@ func (q *Queries) DeviceBySecret(ctx context.Context, secretHash []byte) (uuid.U
 	return device_id, err
 }
 
+const deviceSystem = `-- name: DeviceSystem :one
+SELECT os FROM devices WHERE id = $1
+`
+
+func (q *Queries) DeviceSystem(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, deviceSystem, id)
+	var os string
+	err := row.Scan(&os)
+	return os, err
+}
+
 const ensureSite = `-- name: EnsureSite :one
 WITH existing AS (SELECT id FROM sites ORDER BY created_at LIMIT 1),
 created AS (

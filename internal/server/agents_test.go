@@ -131,7 +131,7 @@ func TestAgentRoutesNeedASecret(t *testing.T) {
 		}
 		return nil
 	})
-	if err != nil || seen != 4 {
+	if err != nil || seen != 6 {
 		t.Errorf("%d routes checked, %v", seen, err)
 	}
 	visitor.post(protocol.PathEnroll, protocol.EnrollRequest{Token: "wrong", OS: "linux", AgentVersion: "1"}, nil, 403)
