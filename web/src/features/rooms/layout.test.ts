@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { crop, move, step, type Layout } from "./layout";
+import { arrange, crop, move, step, type Layout } from "./layout";
 
 const start: Layout = new Map([
   ["a", { x: 0, y: 0 }],
@@ -33,4 +33,14 @@ test("a smaller plan loses nobody", () => {
   expect(next.size).toBe(3);
   expect(next.get("b")).toBeNull();
   expect(next.get("a")).toEqual({ x: 0, y: 0 });
+});
+
+test("arranging fills the rows, and leaves the others beside the plan", () => {
+  expect([...arrange(["a", "b", "c", "d", "e"], 2, 2).values()]).toEqual([
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 1, y: 1 },
+    null,
+  ]);
 });

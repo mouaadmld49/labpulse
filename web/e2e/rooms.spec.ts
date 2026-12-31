@@ -25,6 +25,7 @@ test("from an empty school to a live room, until the power is cut", async ({ pag
   await page.getByRole("link", { name: "Modifier le plan" }).click();
   const seat = (row: number, place: number) =>
     page.getByRole("button", { name: `Rangée ${row}, place ${place}, libre` });
+  await page.getByRole("button", { name: "Ranger par code" }).click();
   await page.getByRole("button", { name: "PC01" }).dragTo(seat(3, 3));
   await expect(page.getByRole("status")).toHaveText("SIM1-PC01 : rangée 3, place 3");
   await page.getByRole("button", { name: "PC02" }).focus();

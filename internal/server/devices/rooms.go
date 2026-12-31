@@ -67,7 +67,7 @@ func (s *Service) seatEveryone(ctx context.Context, id uuid.UUID) error {
 			return nil // full: the others are listed beside the plan
 		}
 		taken[*p.Seat] = true
-		if _, err := s.repo.setSeat(ctx, id, p); err != nil {
+		if err := s.repo.setSeat(ctx, id, p); err != nil {
 			return err
 		}
 	}
@@ -101,7 +101,7 @@ func (s *Service) ChangeRoom(ctx context.Context, actor uuid.UUID, room Room, se
 		}
 		for _, p := range seats {
 			// A computer moved to another room in the meantime is ignored.
-			if _, err := s.repo.setSeat(ctx, room.ID, p); err != nil {
+			if err := s.repo.setSeat(ctx, room.ID, p); err != nil {
 				return err
 			}
 		}

@@ -620,7 +620,7 @@ func (q *Queries) SetMaintenance(ctx context.Context, arg SetMaintenanceParams) 
 	return err
 }
 
-const setSeat = `-- name: SetSeat :execrows
+const setSeat = `-- name: SetSeat :exec
 UPDATE devices SET seat_x = $3, seat_y = $4 WHERE id = $1 AND room_id = $2
 `
 
@@ -631,17 +631,14 @@ type SetSeatParams struct {
 	SeatY  *int16
 }
 
-func (q *Queries) SetSeat(ctx context.Context, arg SetSeatParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setSeat,
+func (q *Queries) SetSeat(ctx context.Context, arg SetSeatParams) error {
+	_, err := q.db.Exec(ctx, setSeat,
 		arg.ID,
 		arg.RoomID,
 		arg.SeatX,
 		arg.SeatY,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	return err
 }
 
 const updateRoom = `-- name: UpdateRoom :exec

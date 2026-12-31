@@ -2,7 +2,7 @@
 
 Surveillance et maintenance des salles informatiques, sur le réseau local et sans Internet.
 
-Aujourd'hui (phase 2) : comptes et connexion, agent pour Windows et Linux, enregistrement des mesures. Les postes se voient avec `make devices` ; la carte des salles arrive en phase 3. Voir [docs/PLAN.md](docs/PLAN.md).
+Aujourd'hui (phase 3) : comptes, agent pour Windows et Linux, carte des salles en direct, historique de chaque poste. Les alertes arrivent en phase 4. Voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Essayer sur ton ordinateur
 
@@ -48,23 +48,15 @@ make agent
 cp bin/windows/labpulse-agent.exe /mnt/c/Users/TON_NOM/Downloads/
 ```
 
-Demande une clé d'installation :
+Dans LabPulse, ajoute une salle (par exemple le code `S1`), puis va dans **À placer > Installer l'agent** et crée une clé.
 
-```bash
-make key
-```
-
-Ouvre PowerShell **en tant qu'administrateur**, va dans le dossier, puis colle la commande `install` affichée par `make key` :
+Ouvre PowerShell **en tant qu'administrateur**, va dans le dossier, puis colle la commande `install` affichée par LabPulse :
 
 ```powershell
 cd $HOME\Downloads
 ```
 
-Windows peut avertir que le programme est inconnu : il n'est pas encore signé. Après 10 secondes, le poste apparaît :
-
-```bash
-make devices
-```
+Windows peut avertir que le programme est inconnu : il n'est pas encore signé. Après 10 secondes, le poste apparaît dans **À placer**. Donne-lui un code, comme `S1-PC01` : il prend une place dans la salle.
 
 Pour tout enlever, dans le même PowerShell :
 
@@ -75,6 +67,8 @@ Pour tout enlever, dans le même PowerShell :
 Pour surveiller un **autre** PC, le serveur doit être joignable par le réseau : ce sera traité dans `INSTALL.md`, en phase 7.
 
 ## Essayer avec de faux postes
+
+Crée d'abord les salles `SIM1` à `SIM4` dans LabPulse, puis :
 
 ```bash
 make simulate n=100 scenario=all duration=5m

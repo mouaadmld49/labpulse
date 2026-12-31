@@ -34,9 +34,9 @@ function Plan({ room, only }: { room: Room; only: DeviceState | null }) {
   const beside = room.devices.filter((d) => !d.seat);
   return (
     <>
-      <div className="overflow-x-auto pb-2">
-        {/* Always left to right: a plan is a picture of the room, not a text. */}
-        <div dir="ltr" className="mx-auto w-fit min-w-full sm:min-w-0">
+      {/* Always left to right: a plan is a picture of the room, not a text. */}
+      <div dir="ltr" className="overflow-x-auto pb-2">
+        <div className="mx-auto w-fit min-w-full sm:min-w-0">
           <p
             dir="auto"
             className="mb-4 rounded bg-line/60 py-1 text-center text-sm font-medium text-muted"
@@ -136,7 +136,10 @@ export function RoomPage({ code }: { code: string }) {
   const user = useUser();
   const rooms = useQuery(roomsQuery);
   const [only, setOnly] = useState<DeviceState | null>(null);
-  const [view, setView] = useState<"plan" | "list">("plan");
+  const [view, setView] = useState<"plan" | "list">(() =>
+    // On a phone, a plan does not fit: the list is easier to read.
+    window.matchMedia("(max-width: 639px)").matches ? "list" : "plan",
+  );
   if (rooms.isPending) return <Loading />;
   if (!rooms.data) return <LoadError error={rooms.error} retry={() => void rooms.refetch()} />;
   const room = rooms.data.find((r) => r.code === code);

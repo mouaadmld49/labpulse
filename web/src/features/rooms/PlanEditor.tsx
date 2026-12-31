@@ -12,7 +12,7 @@ import {
 } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { api, unwrap, type Device, type Room } from "../../lib/api";
-import { crop, move, step, type Layout, type Seat } from "./layout";
+import { arrange, crop, move, step, type Layout, type Seat } from "./layout";
 import { roomsQuery } from "./queries";
 
 export function PlanEditorPage({ code }: { code: string }) {
@@ -177,8 +177,8 @@ function PlanEditor({ room }: { room: Room }) {
       <p role="status" className="min-h-6 font-medium">
         {message}
       </p>
-      <div className="overflow-x-auto pb-2">
-        <div dir="ltr" className="w-fit">
+      <div dir="ltr" className="overflow-x-auto pb-2">
+        <div className="w-fit">
           <p
             dir="auto"
             className="mb-3 rounded bg-line/60 py-1 text-center text-sm font-medium text-muted"
@@ -236,6 +236,19 @@ function PlanEditor({ room }: { room: Room }) {
         <Button type="submit" disabled={save.isPending}>
           {t("app.save")}
         </Button>
+        {room.devices.length > 1 && (
+          // The server lists the computers in the order of their codes.
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const ids = room.devices.map((d) => d.id);
+              setLayout(arrange(ids, size.columns, size.rows));
+              setSelected(null);
+            }}
+          >
+            {t("edit.arrange")}
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => void back()}>
           {t("app.cancel")}
         </Button>

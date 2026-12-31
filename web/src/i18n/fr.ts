@@ -116,6 +116,7 @@ export const fr = {
   "edit.moved": "{code} : rangée {row}, place {seat}",
   "edit.besideMoved": "{code} : hors du plan",
   "edit.besideHelp": "Déposez ici les postes à retirer du plan.",
+  "edit.arrange": "Ranger par code",
   "edit.delete": "Supprimer la salle",
   "device.lastSeen": "Dernier contact : {time}",
   "device.never": "Jamais vu",

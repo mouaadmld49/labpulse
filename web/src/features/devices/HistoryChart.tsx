@@ -130,6 +130,7 @@ export default function HistoryChart({
             type: "line",
             // A single measure between two gaps would be invisible without a dot.
             showSymbol: true,
+            symbol: "circle",
             symbolSize: (_: unknown, { dataIndex }: { dataIndex: number }) =>
               points[dataIndex - 1]?.[measure].avg == null &&
               points[dataIndex + 1]?.[measure].avg == null

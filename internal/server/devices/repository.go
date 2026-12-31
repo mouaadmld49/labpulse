@@ -208,10 +208,9 @@ func (r repository) clearSeats(ctx context.Context, room uuid.UUID) error {
 	return r.q(ctx).ClearSeats(ctx, &room)
 }
 
-func (r repository) setSeat(ctx context.Context, room uuid.UUID, p Placement) (bool, error) {
+func (r repository) setSeat(ctx context.Context, room uuid.UUID, p Placement) error {
 	x, y := fromSeat(p.Seat)
-	n, err := r.q(ctx).SetSeat(ctx, devicesdb.SetSeatParams{ID: p.Device, RoomID: &room, SeatX: x, SeatY: y})
-	return n == 1, err
+	return r.q(ctx).SetSeat(ctx, devicesdb.SetSeatParams{ID: p.Device, RoomID: &room, SeatX: x, SeatY: y})
 }
 
 func (r repository) adopt(ctx context.Context, room Room) error {

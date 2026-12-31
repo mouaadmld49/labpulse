@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { PasswordDialog } from "../features/account/PasswordDialog";
@@ -68,6 +68,8 @@ export function Shell({ user }: { user: User }) {
   const { t } = useI18n();
   const f = useFormat();
   const lostSince = useLive();
+  // Rooms and computers belong to the first entry of the menu.
+  const inRooms = useLocation({ select: (l) => /^\/(salles|postes)\//.test(l.pathname) });
   return (
     <UserContext value={user}>
       <a
@@ -84,7 +86,7 @@ export function Shell({ user }: { user: User }) {
             <AccountMenu user={user} />
           </div>
           <nav aria-label={t("nav.label")} className="flex basis-full gap-6">
-            <Link to="/" className={linkClass}>
+            <Link to="/" className={linkClass} {...(inRooms ? { "aria-current": "page" } : {})}>
               {t("nav.rooms")}
             </Link>
             {user.role === "admin" && (

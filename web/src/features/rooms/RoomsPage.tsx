@@ -25,7 +25,7 @@ function MiniPlan({ room }: { room: Room }) {
         return (
           <span
             key={i}
-            className={`grid h-3.5 place-items-center rounded-[3px] ${device ? `border ${fills[device.state]}` : "bg-line/50"}`}
+            className={`grid h-3.5 place-items-center rounded-[3px] ${!device ? "bg-line/50" : device.state === "online" ? "bg-online/50" : `border ${fills[device.state]}`}`}
           >
             {device && isProblem(device.state) && (
               <StateIcon state={device.state} className="size-2.5" />

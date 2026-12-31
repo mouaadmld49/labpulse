@@ -32,7 +32,7 @@ UPDATE devices SET room_id = $1 WHERE room_id IS NULL AND retired_at IS NULL AND
 -- name: ClearSeats :exec
 UPDATE devices SET seat_x = NULL, seat_y = NULL WHERE room_id = $1;
 
--- name: SetSeat :execrows
+-- name: SetSeat :exec
 UPDATE devices SET seat_x = $3, seat_y = $4 WHERE id = $1 AND room_id = $2;
 
 -- name: GetDeviceForUpdate :one

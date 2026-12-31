@@ -43,3 +43,13 @@ export function crop(layout: Layout, columns: number, rows: number): Layout {
     [...layout].map(([id, seat]) => [id, seat && seat.x < columns && seat.y < rows ? seat : null]),
   );
 }
+
+/** Seats everybody in the given order, row by row. */
+export function arrange(ids: string[], columns: number, rows: number): Layout {
+  return new Map(
+    ids.map((id, i) => [
+      id,
+      i < columns * rows ? { x: i % columns, y: Math.floor(i / columns) } : null,
+    ]),
+  );
+}

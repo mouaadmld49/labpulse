@@ -118,6 +118,7 @@ export const ar: Messages = {
   "edit.moved": "{code}: الصف {row}، المكان {seat}",
   "edit.besideMoved": "{code}: خارج المخطط",
   "edit.besideHelp": "ضعوا هنا الحواسيب المراد إزالتها من المخطط.",
+  "edit.arrange": "ترتيب حسب الرمز",
   "edit.delete": "حذف القاعة",
   "device.lastSeen": "آخر اتصال: {time}",
   "device.never": "لم يتصل قط",
