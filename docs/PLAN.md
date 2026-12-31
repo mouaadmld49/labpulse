@@ -1,6 +1,6 @@
 # Plan de LabPulse
 
-État : **phase 6 terminée côté développement, en attente d'accord avant la phase 7**. Essais sur un vrai PC à faire.
+État : **phase 7 en cours** : la mise à jour signée de l'agent reste à finir. Essais sur un vrai PC à faire.
 
 Une case n'est cochée que si le point a été exécuté et vérifié.
 **[Toi]** : test à faire par le propriétaire, car il demande un vrai PC, un téléphone ou une salle.
@@ -67,6 +67,11 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - **D16. Heure du serveur.** TOTP et certificats demandent une heure juste, même sans Internet. `INSTALL.md` prévoit son contrôle. Codes de secours et commande locale pour un administrateur bloqué.
 - **D17. Fuseau horaire.** Le Maroc est à GMT toute l'année depuis le 20 septembre 2026. Le serveur embarque une base horaire à jour, avec un test sur cette date.
 - **D18. Notifications.** En V1, les alertes sont visibles dans l'interface seulement : le cahier ne prévoit aucun autre canal.
+
+### Installation
+- **D38. Sauvegarde.** Chaque jour à 12 h 30, car un serveur est souvent éteint la nuit. Chiffrée, avec un code de récupération sur papier. Elle contient l'autorité de certification : les agents restent valables après une panne.
+- **D39. Retour à une version ancienne.** L'installation silencieuse ne remet jamais un agent plus ancien que celui du poste.
+- **D40. Certificat public.** Fourni par l'école et renouvelé à la main. LabPulse prévient trois semaines avant la fin.
 
 ### Examen
 - **D35. Ticket et examen.** Le contrôle regarde la priorité normale du ticket, pas celle relevée par l'examen : la réponse est la même avec ou sans examen annoncé.
@@ -156,13 +161,13 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 - [x] **Fin :** le PDF arabe s'affiche correctement, contrôlé en image
 
 ### Phase 7. Installation et sécurité
-- [ ] Paquet complet sur clé USB, images Docker comprises
-- [ ] Installateur Windows silencieux (GPO) et paquet Linux
-- [ ] Mise à jour signée de l'agent (D11)
-- [ ] Sauvegarde automatique vers un autre support et restauration testée
-- [ ] Certificat : cas avec domaine et cas sans domaine
-- [ ] `SECURITY.md` complet, avec le cas « serveur compromis »
-- [ ] `INSTALL.md`
+- [x] Paquet complet sur clé USB, images Docker comprises
+- [x] Installateur Windows silencieux (GPO) et paquet Linux
+- [ ] Mise à jour signée de l'agent (D11). Fait : format signé, outil de signature, envoi par le serveur. Reste : remplacement du programme sur le poste, retour en arrière
+- [x] Sauvegarde automatique vers un autre support et restauration testée
+- [x] Certificat : cas avec domaine et cas sans domaine
+- [x] `SECURITY.md` complet, avec le cas « serveur compromis »
+- [x] `INSTALL.md`
 - [ ] **Fin :** installation sur une machine vierge sans Internet
 - [ ] **[Toi]** une salle installée en moins d'une demi-journée
 

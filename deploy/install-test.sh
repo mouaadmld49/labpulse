@@ -87,9 +87,9 @@ dpkg -i "$KIT"/agents/linux/*.deb
 KEY=$(docker compose --env-file /opt/labpulse/.env -f /opt/labpulse/compose.yaml -f /opt/labpulse/server.yaml exec -T server /server enroll-token -uses 1 -quiet)
 /usr/lib/labpulse-agent/labpulse-agent install -quiet -server "https://$ADDRESS" -key "$KEY"
 cat /var/lib/labpulse-agent/install.log
-sleep 5
+sleep 15 # one heartbeat
 systemctl is-active labpulse-agent
-[ "$(sql 'SELECT count(*) FROM devices WHERE last_seen_at IS NOT NULL')" = 1 ]
+[ "$(sql 'SELECT agent_version FROM device_presence')" = "$(cat "$KIT/VERSION")" ]
 /usr/lib/labpulse-agent/labpulse-agent install -quiet # again: nothing to do
 dpkg -r labpulse-agent
 if systemctl is-active labpulse-agent; then echo "the agent is still there"; exit 1; fi
