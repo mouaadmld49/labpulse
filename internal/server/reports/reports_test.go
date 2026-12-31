@@ -109,7 +109,7 @@ func TestTextsAreComplete(t *testing.T) {
 
 func TestDuration(t *testing.T) {
 	fr := languages["fr"]
-	for hours, want := range map[float64]string{0.4: "< 1 h", 2.4: "2 h", 47: "47 h", 61: "3 j"} {
+	for hours, want := range map[float64]string{0.4: "Moins d'1 h", 2.4: "2 h", 47: "47 h", 61: "3 j"} {
 		if got := fr.duration(&hours); got != want {
 			t.Errorf("%v: got %s, want %s", hours, got, want)
 		}

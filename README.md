@@ -2,7 +2,7 @@
 
 Surveillance et maintenance des salles informatiques, sur le réseau local et sans Internet.
 
-Aujourd'hui (phase 5) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes, signalement par QR code et tickets. Le mode examen et les rapports arrivent en phase 6. Voir [docs/PLAN.md](docs/PLAN.md).
+Aujourd'hui (phase 6) : comptes, agent pour Windows et Linux, carte des salles en direct, historique, alertes, signalement par QR code, tickets, mode examen, rapports PDF et Excel. L'installation dans une école sera préparée en phase 7. Voir [docs/PLAN.md](docs/PLAN.md).
 
 ## Essayer sur ton ordinateur
 
@@ -101,4 +101,4 @@ docker compose --env-file .env -f deploy/compose.yaml exec server /server reset-
 
 ## Développer
 
-`make` affiche les commandes. Les tests demandent aussi Go 1.27 et Node 22.22 ou plus récent.
+`make` affiche les commandes. Les tests demandent aussi Go 1.27 et Node 22.22 ou plus récent. Sans le programme [Typst](https://github.com/typst/typst/releases), le test des PDF est ignoré sur ton ordinateur ; la CI le fait toujours.

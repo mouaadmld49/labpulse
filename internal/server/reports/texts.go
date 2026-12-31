@@ -11,7 +11,7 @@ type texts struct {
 	Lang                                                                            string
 	Title, Period, MadeAt, WholeSchool, Room, Rooms                                 string
 	Computers, Alerts, Critical, Incidents, Opened, Closed, Repaired, StillOpen     string
-	RepairTime, RepairTimeNote, Hours, Days, None                                   string
+	RepairTime, RepairTimeNote, Hours, Days, LessThanHour, None                     string
 	AlertKinds, TicketKinds, Weakest, WeakestNote, Computer, Tickets, Score, Count  string
 	TicketList, Number, Problem, Priority, State, Result, OpenedAt, ClosedAt, Empty string
 	Fleet, System, CPU, Memory, Disk, Year, Unknown, Summary, Page                  string
@@ -25,7 +25,7 @@ var languages = map[string]texts{
 		Room: "Salle", Rooms: "Par salle", Computers: "Postes", Alerts: "Alertes", Critical: "dont critiques", Incidents: "Incidents de salle",
 		Opened: "Tickets ouverts", Closed: "Tickets fermés", Repaired: "Pannes réparées", StillOpen: "Encore ouverts à la fin",
 		RepairTime: "Délai de réparation", RepairTimeNote: "Délai médian : la moitié des pannes ont été réparées plus vite.",
-		Hours: "h", Days: "j", None: "–",
+		Hours: "h", Days: "j", LessThanHour: "Moins d'1 h", None: "–",
 		AlertKinds: "Alertes par type", TicketKinds: "Tickets ouverts par problème", Weakest: "Postes à surveiller",
 		WeakestNote: "Postes avec le plus de tickets et d'alertes pendant la période. Score de santé au jour du rapport, sur 100.",
 		Computer:    "Poste", Tickets: "Tickets", Score: "Santé", Count: "Nombre",
@@ -47,7 +47,7 @@ var languages = map[string]texts{
 		Room: "القاعة", Rooms: "حسب القاعة", Computers: "الحواسيب", Alerts: "الإنذارات", Critical: "منها خطيرة", Incidents: "أعطال القاعات",
 		Opened: "التذاكر المفتوحة", Closed: "التذاكر المغلقة", Repaired: "الأعطال المُصلحة", StillOpen: "بقيت مفتوحة",
 		RepairTime: "مدة الإصلاح", RepairTimeNote: "المدة الوسيطة: تم إصلاح نصف الأعطال في وقت أقصر.",
-		Hours: "ساعة", Days: "يوم", None: "–",
+		Hours: "ساعة", Days: "يوم", LessThanHour: "أقل من ساعة", None: "–",
 		AlertKinds: "الإنذارات حسب النوع", TicketKinds: "التذاكر المفتوحة حسب المشكلة", Weakest: "حواسيب تحتاج إلى متابعة",
 		WeakestNote: "الحواسيب التي سجلت أكبر عدد من التذاكر والإنذارات خلال الفترة. نقطة الصحة يوم إنشاء التقرير، من 100.",
 		Computer:    "الحاسوب", Tickets: "التذاكر", Score: "الصحة", Count: "العدد",
@@ -77,7 +77,7 @@ func (t texts) duration(hours *float64) string {
 	case hours == nil:
 		return t.None
 	case *hours < 1:
-		return "< 1 " + t.Hours
+		return t.LessThanHour
 	case *hours < 48:
 		return fmt.Sprintf("%.0f %s", math.Round(*hours), t.Hours)
 	default:

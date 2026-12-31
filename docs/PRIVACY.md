@@ -35,6 +35,10 @@ La page demande de ne photographier personne. Le lieu et la date cachés dans un
 
 Les commentaires du personnel font partie de l'historique et ne s'effacent pas : il ne faut pas y écrire d'information sur une personne.
 
+## Rapports
+
+Les rapports PDF et Excel décrivent des postes, jamais des personnes : ni le nom des visiteurs, ni leurs commentaires, ni le nom des techniciens. Ils ne permettent pas de comparer le travail de deux techniciens.
+
 ## Comptes du personnel
 
 Nom, adresse e-mail, rôle, et journal des actions d'administration. But : sécurité et suivi. Durée de conservation : **à décider avec l'établissement**.

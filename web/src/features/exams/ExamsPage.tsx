@@ -155,9 +155,13 @@ function Result({ check }: { check: ExamCheck }) {
       {ready.length > 0 && toFix.length > 0 && (
         <div>
           <h3 className="mb-2 font-semibold">{t("exams.readyList")}</h3>
-          <p dir="ltr" className="text-muted rtl:text-end">
-            {ready.map((d) => d.label).join(", ")}
-          </p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted">
+            {ready.map((d) => (
+              <li key={d.id}>
+                <bdi>{d.label}</bdi>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

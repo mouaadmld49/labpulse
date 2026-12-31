@@ -153,8 +153,8 @@ function useDuration() {
   const { t } = useI18n();
   return (hours: number | null) => {
     if (hours === null) return "–";
-    if (hours < 48)
-      return t("reports.hours", { count: hours < 1 ? "< 1" : String(Math.round(hours)) });
+    if (hours < 1) return t("reports.lessThanHour");
+    if (hours < 48) return t("reports.hours", { count: String(Math.round(hours)) });
     return t("reports.days", { count: String(Math.round(hours / 24)) });
   };
 }
@@ -171,9 +171,14 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
   );
 }
 
-function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+function Table({ title, head, rows }: { title: string; head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+    <div
+      role="region"
+      aria-label={title}
+      tabIndex={0}
+      className="overflow-x-auto rounded-lg border border-line bg-surface"
+    >
       <table className="w-full">
         <thead className="border-b border-line text-sm text-muted">
           <tr>
@@ -268,6 +273,7 @@ function Figures({ report }: { report: Report }) {
         <section>
           <h2 className="mb-3 text-lg font-semibold">{t("reports.byRoom")}</h2>
           <Table
+            title={t("reports.byRoom")}
             head={[
               t("tickets.room"),
               t("reports.computers"),
@@ -313,6 +319,7 @@ function Figures({ report }: { report: Report }) {
         <section>
           <h2 className="mb-3 text-lg font-semibold">{t("reports.weakest")}</h2>
           <Table
+            title={t("reports.weakest")}
             head={[t("users.name"), t("nav.tickets"), t("reports.alerts"), t("reports.score")]}
             rows={report.weakest.map((w) => [w.label, w.tickets, w.alerts, w.score ?? "–"])}
           />

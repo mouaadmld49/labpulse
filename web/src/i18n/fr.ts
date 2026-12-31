@@ -372,7 +372,7 @@ export const fr = {
   "nav.reports": "Rapports",
   "exams.title": "Mode examen",
   "exams.intro":
-    "Vérifiez qu'une salle est prête avant un examen. Allumez d'abord tous les postes.",
+    "Vérifiez qu'une salle est prête avant un examen. Allumez d'abord tous les postes et attendez deux minutes.",
   "exams.check": "Contrôler une salle",
   "exams.run": "Lancer le contrôle",
   "exams.again": "Refaire le contrôle",
@@ -426,6 +426,7 @@ export const fr = {
   "reports.stillOpen": "Encore ouverts à la fin",
   "reports.repairTime": "Délai de réparation",
   "reports.repairTimeHint": "Médiane : la moitié des pannes ont été réparées plus vite.",
+  "reports.lessThanHour": "Moins d'1 h",
   "reports.hours": "{count} h",
   "reports.days": "{count} j",
   "reports.byRoom": "Par salle",
