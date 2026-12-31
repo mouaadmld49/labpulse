@@ -27,6 +27,7 @@ func TestTrial(t *testing.T) {
 	send(2, 15, 18)
 	s.clock.Advance(10 * time.Hour)
 	send(2, 610, 612)
+	s.pcs[0].heartbeat() // back in contact, but its minutes have not followed
 
 	got, err := s.app.Trial(t.Context(), start, s.clock.Now())
 	if err != nil {
@@ -34,6 +35,9 @@ func TestTrial(t *testing.T) {
 	}
 	if len(got.Computers) != 3 || got.Computers[0].Label != "S1-PC01" || got.Computers[0].Received != 20 || got.Computers[0].Late != 15 {
 		t.Errorf("computers: %+v", got.Computers)
+	}
+	if w := []int{got.Computers[0].Waiting, got.Computers[1].Waiting, got.Computers[2].Waiting}; w[0] < 590 || w[1] != 0 || w[2] != 0 {
+		t.Errorf("waiting: %v", w)
 	}
 	if len(got.Silences) != 2 {
 		t.Fatalf("silences: %+v", got.Silences)

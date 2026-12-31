@@ -28,9 +28,9 @@ func trial(ctx context.Context, app *server.App, days int) error {
 	}
 	fmt.Printf("Mesures des %d derniers jours\n\n", days)
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintln(w, "POSTE\tMINUTES REÇUES\tDONT RATTRAPÉES")
+	_, _ = fmt.Fprintln(w, "POSTE\tMINUTES REÇUES\tDONT RATTRAPÉES\tEN ATTENTE")
 	for _, c := range t.Computers {
-		_, _ = fmt.Fprintf(w, "%s\t%d\t%d\n", c.Label, c.Received, c.Late)
+		_, _ = fmt.Fprintf(w, "%s\t%d\t%d\t%d\n", c.Label, c.Received, c.Late, c.Waiting)
 	}
 	if err := w.Flush(); err != nil {
 		return err

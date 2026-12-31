@@ -85,7 +85,8 @@ ORDER BY h.device_id, h.model;
 -- name: MinuteCounts :many
 -- Late minutes waited on the computer during a cut.
 SELECT device_id, count(*) AS received,
-    count(*) FILTER (WHERE received_at > minute + interval '5 minutes') AS late
+    count(*) FILTER (WHERE received_at > minute + interval '5 minutes') AS late,
+    max(minute)::timestamptz AS last_minute
 FROM metrics_minute WHERE minute >= sqlc.arg(since) GROUP BY device_id;
 
 -- name: MinuteGaps :many

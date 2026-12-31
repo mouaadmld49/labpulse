@@ -4,7 +4,7 @@ But : une semaine complète, sans perte de données, avec des alertes utiles.
 
 ## Avant de commencer
 
-- [ ] Accord écrit de l'établissement.
+- [ ] Accord écrit de l'établissement : modèle dans `DEMARCHES.md`.
 - [ ] `PRIVACY.md` relu par un juriste, et démarche auprès de la CNDP faite. **Aucune mesure sur les PC de l'école avant cela.**
 - [ ] Affiche remplie et collée dans la salle : `affiche-information.pdf`, dans le dossier de la clé USB. Son texte doit être relu par le juriste, et l'arabe par une personne arabophone.
 - [ ] Clé de signature créée (`make signing-key`), sinon les agents ne se mettront pas à jour seuls.
@@ -59,6 +59,7 @@ Les mesures de plus de sept jours sont effacées : ne dépasse pas ce délai.
 ## Lire le résultat
 
 - **Dont rattrapées :** minutes gardées par le poste pendant une coupure, puis envoyées. C'est bon signe.
+- **En attente :** minutes que le poste garde encore. Après une coupure, il peut attendre 5 minutes entre deux essais. Relance la commande 10 minutes plus tard : le nombre doit revenir à 0. Sinon, envoie-moi `agent.log`.
 - **Silences :** moments sans mesure, de moins de six heures. Un poste éteint, en veille ou privé de courant donne un silence normal.
 - **Plusieurs postes sur la même ligne :** coupure de courant, ou problème de LabPulse. Compare avec ton journal.
 
