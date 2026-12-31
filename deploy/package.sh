@@ -52,7 +52,7 @@ else
 fi
 
 cp deploy/windows/installer-gpo.cmd "$OUT/agents/windows/"
-cp deploy/compose.yaml deploy/server/* docs/INSTALL.md docs/GUIDE.md docs/ESSAI.md docs/TEST-WINDOWS.md docs/affiche/affiche-information.pdf VERSION "$OUT/"
+cp deploy/compose.yaml deploy/server/* docs/INSTALL.md docs/GUIDE.md docs/ESSAI.md docs/DEMARCHES.md docs/PRIVACY.md docs/SECURITY.md docs/TEST-WINDOWS.md docs/affiche/affiche-information.pdf VERSION "$OUT/"
 echo "$UBUNTU" >"$OUT/UBUNTU"
 # shellcheck disable=SC2094 # the list leaves itself out
 (cd "$OUT" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + >SHA256SUMS)
