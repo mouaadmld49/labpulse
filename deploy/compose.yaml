@@ -18,7 +18,7 @@ services:
       retries: 20
 
   server:
-    build: { context: .., dockerfile: deploy/server.Dockerfile }
+    build: { context: .., dockerfile: deploy/server.Dockerfile, target: server }
     restart: unless-stopped
     depends_on: { db: { condition: service_healthy } }
     environment:
@@ -26,6 +26,8 @@ services:
       LABPULSE_SECRET_KEY: ${LABPULSE_SECRET_KEY:?run make dev}
       LABPULSE_LISTEN: ":8080"
       LABPULSE_TRUST_PROXY: "true"
+      LABPULSE_PUBLIC_URL: https://${LABPULSE_HOST:-localhost}:${LABPULSE_HTTPS_PORT:-8443}
+      LABPULSE_CA_URL: http://web:2080/ca.crt
     networks: [data, front]
     read_only: true
     cap_drop: [ALL]
@@ -47,6 +49,13 @@ services:
     volumes: [caddy:/data]
     networks: [front]
 
+  # Fake computers: `make simulate`. Shares the network of web, to reach it as localhost.
+  simulator:
+    profiles: [simulator]
+    build: { context: .., dockerfile: deploy/server.Dockerfile, target: simulator }
+    network_mode: service:web
+    volumes: [simulator:/state]
+
 networks:
   # The database is not reachable from outside.
   data: { internal: true }
@@ -55,3 +64,4 @@ networks:
 volumes:
   db:
   caddy:
+  simulator:
