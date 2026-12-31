@@ -7,27 +7,64 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
 	"labpulse/internal/server/audit"
 	"labpulse/internal/server/auth"
+	"labpulse/internal/server/devices"
+	"labpulse/internal/server/ingest"
 	"labpulse/internal/server/platform"
 )
 
 // App is the assembled application.
 type App struct {
 	Auth    *auth.Service
+	Devices *devices.Service
+	Ingest  *ingest.Service
 	Handler chi.Router
+}
+
+// Run does the background work until ctx ends. The HTTP server must be stopped
+// first, so that every request in progress gets its answer.
+func (a *App) Run(ctx context.Context) {
+	var wg sync.WaitGroup
+	wg.Go(func() { a.Devices.Run(ctx) })
+	wg.Go(func() { a.Ingest.Run(ctx) })
+	wg.Go(func() { every(ctx, time.Minute, "hourly summary", ignoreCount(a.Ingest.Summarise)) })
+	wg.Go(func() { every(ctx, time.Hour, "partitions", a.Ingest.Maintain) })
+	wg.Go(func() { every(ctx, time.Hour, "session cleaning", ignoreCount(a.Auth.CleanSessions)) })
+	wg.Wait()
+}
+
+func every(ctx context.Context, d time.Duration, name string, job func(context.Context) error) {
+	for {
+		if err := job(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("background job failed", "job", name, "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(d):
+		}
+	}
+}
+
+func ignoreCount[N int | int64](job func(context.Context) (N, error)) func(context.Context) error {
+	return func(ctx context.Context) error { _, err := job(ctx); return err }
 }
 
 // New wires every module.
 func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, error) {
-	accounts, err := auth.NewService(db, audit.New(db, clock), clock, cfg.SecretKey)
+	log := audit.New(db, clock)
+	accounts, err := auth.NewService(db, log, clock, cfg.SecretKey)
 	if err != nil {
 		return nil, err
 	}
+	computers := devices.NewService(db, log, clock)
+	metrics := ingest.NewService(db, clock)
 
 	r := chi.NewRouter()
 	r.Use(recoverPanics)
@@ -55,7 +92,10 @@ func New(db *platform.DB, clock platform.Clock, cfg platform.Config) (*App, erro
 		r.Use(csrf.Handler)
 		auth.NewHTTP(accounts, cfg.TrustProxy).Routes(r)
 	})
-	return &App{Auth: accounts, Handler: r}, nil
+	agents := devices.NewHTTP(computers)
+	agents.Routes(r)
+	metrics.Routes(r, ingest.Agents{Require: agents.RequireAgent, DeviceID: devices.DeviceID})
+	return &App{Auth: accounts, Devices: computers, Ingest: metrics, Handler: r}, nil
 }
 
 func recoverPanics(next http.Handler) http.Handler {

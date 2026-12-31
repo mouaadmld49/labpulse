@@ -10,23 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type AuditLog struct {
-	ID         uuid.UUID
-	At         time.Time
-	ActorID    *uuid.UUID
-	Action     string
-	TargetType string
-	TargetID   string
-	Details    []byte
-}
-
-type RecoveryCode struct {
-	ID       uuid.UUID
-	UserID   uuid.UUID
-	CodeHash []byte
-	UsedAt   *time.Time
-}
-
 type Session struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID
