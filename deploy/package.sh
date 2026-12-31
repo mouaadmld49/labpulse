@@ -14,6 +14,9 @@ export LABPULSE_VERSION="$VERSION" POSTGRES_PASSWORD=x LABPULSE_SECRET_KEY=x LAB
 docker compose --env-file /dev/null -f deploy/compose.yaml -f deploy/server/server.yaml ${COMPOSE_EXTRA:-} build server web
 # shellcheck disable=SC2086
 docker build ${BUILD_EXTRA:-} -f deploy/server.Dockerfile --target agents --output "$OUT/agents" .
+# The installation assistant.
+# shellcheck disable=SC2086
+docker build ${BUILD_EXTRA:-} -f deploy/server.Dockerfile --target setup --output "$OUT" .
 DB=$(sed -n 's/.*image: \(postgres:[^ ]*\).*/\1/p' deploy/compose.yaml)
 docker pull --quiet "$DB"
 docker save "$DB" "labpulse-server:$VERSION" "labpulse-web:$VERSION" | gzip >"$OUT/images.tar.gz"

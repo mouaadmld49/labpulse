@@ -14,6 +14,15 @@ echo "1/5 Contrôle de la clé USB…"
 sha256sum --check --quiet SHA256SUMS || fail "la clé USB est abîmée : refais-la"
 VERSION=$(cat VERSION)
 
+# A web server already here, such as Apache, would block ours.
+if [ ! -e "$DEST/.env" ] && command -v ss >/dev/null; then
+	BUSY=$(ss -Hltnp '( sport = :443 or sport = :80 )')
+	if [ -n "$BUSY" ]; then
+		echo "$BUSY" >&2
+		fail "un autre programme utilise déjà le port 80 ou 443 (son nom est entre guillemets). Arrête-le ou supprime-le : ce serveur doit servir seulement à LabPulse"
+	fi
+fi
+
 echo "2/5 Docker…"
 if ! docker compose version >/dev/null 2>&1; then
 	# In a subshell: this file also defines VERSION.
@@ -87,5 +96,4 @@ Code de récupération, à écrire sur papier et à garder loin du serveur :
     $(cat "$DEST/recovery-code")
 
 Sans ce code, une sauvegarde ne peut pas être relue sur une autre machine.
-Suite : sudo labpulse admin EMAIL "NOM", puis sudo labpulse backup-disk.
 EOF

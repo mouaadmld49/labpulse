@@ -2,6 +2,37 @@
 
 Compte une demi-journée pour une salle de 30 postes. Aucune connexion Internet n'est nécessaire dans l'école.
 
+## Le plus simple : l'assistant
+
+Un programme pose les questions une par une et fait le travail. Lis quand même la partie 1 : il faut une adresse IP fixe.
+
+**1. Sur ton ordinateur**, dans le dossier du projet, avec Docker Desktop lancé :
+
+```bash
+make kit
+```
+
+Copie le dossier créé dans `dist/` sur une clé USB.
+
+**2. Sur le serveur Ubuntu**, ouvre un terminal dans ce dossier :
+
+```bash
+sudo sh installer.sh
+```
+
+Il règle l'heure, installe LabPulse, crée ton compte, choisit le disque des sauvegardes, crée la salle, puis écrit la clé des postes sur la clé USB. Quitte proprement la clé USB avant de la retirer.
+
+**3. Sur chaque PC Windows**, branche la clé USB et double-clique sur **Installer-LabPulse.exe**. Réponds **Oui** à Windows, puis accepte le nom proposé : `S1-PC01`, `S1-PC02`…
+
+Windows peut afficher « Windows a protégé votre ordinateur », car le programme n'est pas signé par un certificat payant. Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+- Une étape a échoué ? Corrige le problème et relance : ce qui est déjà fait est conservé.
+- La clé des postes fonctionne 24 heures. Le lendemain, relance l'assistant du serveur pour en créer une autre.
+- Relancé sur un PC déjà installé, l'assistant peut montrer son état ou supprimer l'agent.
+- Garde la clé USB avec toi : pendant ces 24 heures, elle permet d'ajouter des postes.
+
+Le reste de ce guide explique chaque étape à la main, et les cas particuliers : nom de domaine, stratégie de groupe, restauration.
+
 ## 1. Avant de venir
 
 **Le serveur :** un PC allumé pendant les heures d'ouverture, avec Ubuntu Server 26.04 (ou 24.04), 4 Go de mémoire, 50 Go de disque libre, branché au réseau par câble. Il ne doit servir qu'à cela.

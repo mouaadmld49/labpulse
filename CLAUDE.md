@@ -49,5 +49,6 @@ Avancement et décisions : `docs/PLAN.md`. Le lire avant de commencer une tâche
 - `make generate` : après un changement de `queries.sql`, des migrations ou de `api/openapi.yaml`
 - `make build` : programmes Linux et Windows dans `bin/`
 - `make agent`, `make key`, `make devices` : fabriquer l'agent, donner une clé d'installation, voir les postes
+- `make kit` : prépare la clé USB avec des questions simples
 - `make signing-key` (une seule fois), `make package ubuntu=26.04` : clé de signature, clé USB d'installation
 - `make simulate n=100 scenario=all duration=10m` : faux postes. Scénarios dans `cmd/simulator`

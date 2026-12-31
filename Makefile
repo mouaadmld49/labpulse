@@ -3,7 +3,7 @@ SQLC = go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.32.0
 GOLANGCI = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 GOVULNCHECK = go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
-.PHONY: help dev admin room agent key devices revoke simulate stop logs test e2e lint audit generate build package signing-key
+.PHONY: help dev admin room agent key devices revoke simulate stop logs test e2e lint audit generate build package signing-key kit
 
 help: ## Affiche cette aide
 	@grep -E '^[a-z0-9]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -65,6 +65,9 @@ signing-key: ## Crée la clé qui signe les agents, une seule fois
 	bin/tools/release keygen -key "$(SIGNING_KEY)" -public internal/agent/update/public.key
 	@echo "Clé créée dans $(SIGNING_KEY) : copie-la sur une clé USB rangée en lieu sûr."
 	@echo "Enregistre maintenant internal/agent/update/public.key dans Git."
+
+kit: ## Prépare tout pour la clé USB, avec des questions simples
+	@sh deploy/prepare.sh
 
 package: ## Prépare la clé USB d'installation dans dist/ : make package ubuntu=26.04
 	UBUNTU="$(or $(ubuntu),26.04)" sh deploy/package.sh

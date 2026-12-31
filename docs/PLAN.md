@@ -174,6 +174,7 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 
 ### Phase 8. Essai réel
 - [x] Guide utilisateur ([GUIDE.md](GUIDE.md)), protocole d'essai ([ESSAI.md](ESSAI.md)), affiche d'information
+- [x] Assistant d'installation : `make kit`, `installer.sh`, `Installer-LabPulse.exe`
 - [x] Mesure de l'essai : `labpulse trial`
 - [ ] Correctifs après l'essai
 - [ ] `PRIVACY.md` relu par un juriste, démarche CNDP faite avant de collecter
