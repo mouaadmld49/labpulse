@@ -119,7 +119,7 @@ export function TicketsPage() {
           aria-label={t("tickets.room")}
           value={filter.room}
           onChange={(event) => setFilter({ ...filter, room: event.target.value })}
-          className={`${inputClass} w-auto max-w-full`}
+          className={`${inputClass} w-auto! max-w-full`}
         >
           <option value="">{t("tickets.allRooms")}</option>
           {rooms.data?.map((r) => (

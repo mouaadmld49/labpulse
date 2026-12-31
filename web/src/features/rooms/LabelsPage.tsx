@@ -69,7 +69,12 @@ function Labels({ room }: { room: Room }) {
         <p className="max-w-prose text-muted">{t("qr.test")}</p>
         {codes.data.length === 0 && <p className="py-10 text-center">{t("qr.empty")}</p>}
       </div>
-      <div className="overflow-x-auto print:overflow-visible">
+      <div
+        role="region"
+        aria-label={t("qr.title", { name: room.name })}
+        tabIndex={0}
+        className="overflow-x-auto print:overflow-visible"
+      >
         {sheets.map((sheet, i) => (
           <ul
             key={i}
