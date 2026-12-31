@@ -139,7 +139,7 @@ certificate() {
 	openssl x509 -in "$1" -noout -checkhost "$HOST" | grep -q "does match" || fail "ce certificat n'est pas fait pour $HOST"
 	openssl x509 -in "$1" -noout -checkend 86400 >/dev/null || fail "ce certificat est expiré"
 	[ "$(openssl x509 -in "$1" -noout -pubkey)" = "$(openssl pkey -in "$2" -pubout)" ] || fail "la clé ne correspond pas au certificat"
-	if [ -z "$(value LABPULSE_TLS)" ] && [ "$(compose exec -T db psql -U labpulse -qAt -c 'SELECT count(*) FROM devices')" != 0 ]; then
+	if [ -z "$(value LABPULSE_TLS)" ] && [ "$(compose exec -T db psql -U labpulse -qAt -c 'SELECT count(*) FROM devices' </dev/null)" != 0 ]; then
 		echo "Attention : les agents déjà installés ne connaissent que l'ancien certificat. Il faudra les réinstaller."
 		printf "Écris CONTINUER : "
 		read -r ANSWER
