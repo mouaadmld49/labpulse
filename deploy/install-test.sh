@@ -5,6 +5,8 @@
 set -eu
 [ "${LABPULSE_THROWAWAY_MACHINE:-}" = yes ] || { echo "Only for a throw-away machine." >&2; exit 1; }
 KIT=$1
+PS4="+ line \$LINENO: "
+set -x # a check that fails says nothing by itself
 step() { echo; echo "== $*"; }
 
 step "A blank machine"
@@ -28,7 +30,8 @@ START=$(date +%s)
 sh "$KIT/install.sh"
 echo "installed in $(($(date +%s) - START)) s"
 ca
-site | grep -q LabPulse
+site >/tmp/page && head -c 700 /tmp/page && grep -q "<title>LabPulse" /tmp/page
+ls -l /opt/labpulse/.env
 [ "$(stat -c %a /opt/labpulse/.env)" = 600 ]
 
 step "Data, then a backup without its disk: refused, and said"
@@ -69,7 +72,7 @@ printf '%s\nRESTAURER\n' "$CODE" | labpulse restore /tmp/saved.backup
 [ "$(grep LABPULSE_SECRET_KEY /opt/labpulse/.env)" = "$SECRET" ]
 ca
 cmp /tmp/ca.crt /tmp/ca-before.crt # the agents still trust this server
-site | grep -q LabPulse
+site >/tmp/page && head -c 700 /tmp/page && grep -q "<title>LabPulse" /tmp/page
 
 step "Update with the same kit keeps the data"
 sh "$KIT/install.sh" >/dev/null

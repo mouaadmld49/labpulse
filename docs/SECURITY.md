@@ -1,6 +1,6 @@
 # Sécurité
 
-Ébauche, à jour de la phase 6. Le modèle de menaces complet, avec le cas « serveur compromis », sera écrit en phase 7.
+À jour de la phase 7.
 
 ## En place
 
@@ -14,7 +14,6 @@
 | Code TOTP intercepté | Un code ne sert qu'une fois |
 | Administrateur sans second facteur | Aucun accès avant son activation |
 | Script injecté | Content-Security-Policy, aucun script extérieur |
-
 | Faux agent | Clé d'installation de 24 h à usages limités, puis un secret par poste, haché en base et révocable (`make revoke code=S1-PC07`) |
 | Faux serveur | L'agent n'accepte que l'autorité de certification dont l'empreinte est dans la clé d'installation |
 | Serveur compromis | L'agent n'ouvre aucun port et n'exécute aucune commande reçue. Le serveur ne peut changer que six réglages, bornés par l'agent |
@@ -36,13 +35,36 @@ C'est la seule page ouverte sans compte.
 **Deux cas d'installation**
 
 - **Sans nom de domaine :** la page est en HTTP simple, sur le port 8480, car les téléphones ne connaissent pas notre certificat. Quelqu'un sur le même Wi-Fi peut donc lire un signalement pendant son envoi. Il ne contient aucun mot de passe, et le nom est facultatif.
-- **Avec un nom de domaine et un certificat public :** régler `LABPULSE_QR_URL` sur l'adresse en `https`, avant d'imprimer les étiquettes. L'obtention de ce certificat sera ajoutée en phase 7.
+- **Avec un nom de domaine et un certificat public :** régler `LABPULSE_QR_URL` sur l'adresse en `https`, avant d'imprimer les étiquettes. Voir `INSTALL.md`, partie 4.
 
 ### Accès du personnel
 
 Un technicien ne voit que ses salles : l'API répond « introuvable » pour les autres, et le flux en direct ne les envoie pas.
 
 Désactiver un compte, changer son rôle ou son mot de passe ferme ses sessions. Un administrateur ne peut pas le faire sur lui-même : il en reste donc toujours un.
+
+## Si le serveur est compromis
+
+Quelqu'un contrôle le serveur. Que peut-il faire ?
+
+| Il peut | Il ne peut pas |
+|---|---|
+| Lire et modifier toutes les données de LabPulse : salles, mesures, tickets, noms et adresses du personnel | Exécuter une commande sur un poste : l'agent n'en accepte aucune |
+| Voir les mots de passe tapés pendant qu'il contrôle le serveur | Lire les anciens mots de passe : seule leur empreinte est gardée |
+| Arrêter la surveillance, ou afficher de faux états | Se connecter à un poste : l'agent n'ouvre aucun port |
+| Changer les six réglages des agents, dans des limites fixées par l'agent | Faire envoyer à l'agent des fichiers, des noms ou des programmes : il ne sait pas les lire |
+| Lire les sauvegardes et le code de récupération présents sur ce serveur | Modifier la sauvegarde d'un disque débranché |
+
+**Programmes de l'agent.** La vérification prévue repose sur une signature Ed25519. La clé qui signe reste chez le développeur. Le serveur ne peut que transmettre un fichier déjà signé.
+
+**Que faire :** débrancher le serveur du réseau, garder son disque, installer une machine neuve, remettre une sauvegarde d'avant l'attaque, changer tous les mots de passe et les seconds facteurs, puis réinstaller les agents avec de nouvelles clés.
+
+## Sauvegardes
+
+- Chiffrées (AES-256, clé dérivée du code de récupération). Le disque externe perdu ne donne donc rien.
+- Le code de récupération est aussi sur le serveur, lisible par son seul administrateur.
+- Chaque copie est relue et comparée après l'écriture. Une panne s'affiche à l'écran.
+- Un disque toujours branché peut être effacé avec le serveur. Deux disques, échangés chaque semaine, protègent mieux.
 
 ## Limites connues
 
@@ -53,5 +75,6 @@ Désactiver un compte, changer son rôle ou son mot de passe ferme ses sessions.
 - Une page ouverte compte comme une activité : la session dure alors 12 h au lieu de 2 h. Il faut se déconnecter sur un PC partagé.
 - Un administrateur d'un PC peut lire le secret de ce PC et envoyer de fausses mesures, pour ce poste seulement.
 - L'agent n'est pas encore signé par un certificat reconnu : Windows peut afficher un avertissement.
-- Le certificat est créé localement. Les deux cas, avec et sans domaine, seront traités en phase 7.
+- Sans nom de domaine, le navigateur affiche un avertissement tant que notre autorité n'est pas ajoutée au PC.
 - La clé `LABPULSE_SECRET_KEY` est dans `.env`, lisible par l'administrateur de la machine.
+- La clé d'installation d'un script de stratégie de groupe est lisible par tous les comptes du domaine. Elle ne permet que d'ajouter de faux postes, pendant 24 h et dans la limite du nombre choisi.
