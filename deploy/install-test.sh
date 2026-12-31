@@ -33,7 +33,7 @@ mkfifo /tmp/answers
 {
 	printf '1\no\n%s\n' "$ADDRESS"
 	until [ -s /opt/labpulse/recovery-code ]; do sleep 1; done
-	tail -c 5 /opt/labpulse/recovery-code
+	cut -d- -f6 /opt/labpulse/recovery-code
 	printf 'o\nsalma@ecole.ma\nSalma\nmot de passe long\nmot de passe long\n'
 	printf 'plus tard\no\nS1\nSalle 1\no\n2\n'
 } >/tmp/answers &

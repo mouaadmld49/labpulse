@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -58,6 +59,9 @@ const lsblk = `{"blockdevices":[
 
 func newServer(t *testing.T, d *dialog) (*serverSetup, *recorder) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the server is always on Linux")
+	}
 	mount := t.TempDir()
 	kit, home := filepath.Join(mount, "labpulse"), t.TempDir()
 	write(t, filepath.Join(kit, "install.sh"), "")

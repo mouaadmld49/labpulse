@@ -88,6 +88,7 @@ func (s *serverSetup) programs() error {
 	switch installed := s.value("LABPULSE_VERSION"); installed {
 	case strings.TrimSpace(string(version)):
 		s.say("LabPulse %s est déjà installé.", installed)
+		s.say("Son code de récupération est dans %s : garde-le aussi sur papier.", filepath.Join(s.home, "recovery-code"))
 		return s.labpulse(nil, "start")
 	case "":
 		s.say("Cette adresse sera imprimée sur les étiquettes QR : elle ne doit plus jamais changer.")
