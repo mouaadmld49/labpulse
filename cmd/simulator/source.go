@@ -22,6 +22,7 @@ type fakeSource struct {
 	heating, filling float64
 	heat             float64
 	smartFails       bool
+	fullRAM, newDisk bool
 	last             time.Time
 	lastVolumes      time.Time
 }
@@ -36,18 +37,26 @@ func applyScenario(c *computer, name string) error {
 	first := c.room == 1 && c.index == 1
 	is := func(s string) bool { return name == s || name == "all" }
 	switch name {
-	case "normal", "overheat", "disk-full", "smart-failure", "room-outage", "wrong-clock", "all":
+	case "normal", "overheat", "memory", "disk-full", "smart-failure", "hardware-change", "room-outage", "wrong-clock", "all":
 	default:
 		return fmt.Errorf("unknown scenario %q: %s", name, scenarios)
 	}
 	if first && is("overheat") {
-		c.fake.hasSensor, c.fake.heating = true, 5
+		c.fake.hasSensor, c.fake.heating = true, 15
 	}
 	if first && is("disk-full") {
-		c.fake.disk, c.fake.filling = 85, 0.5
+		c.fake.disk, c.fake.filling = 93, 1
 	}
 	if first && is("smart-failure") {
 		c.fake.smartFails = true
+	}
+	if is("memory") && c.room == 1 && c.index == 2 {
+		c.fake.fullRAM = true
+	}
+	// Only a change for a computer that already ran with another scenario: the
+	// first inventory of a computer is considered normal.
+	if is("hardware-change") && c.room == 1 && c.index == 3 {
+		c.fake.newDisk = true
 	}
 	if is("wrong-clock") && c.index == 1 {
 		switch c.room {
@@ -71,11 +80,14 @@ func (f *fakeSource) walk(v, step, low, high float64) float64 {
 func (f *fakeSource) Read(temperature bool) collector.Reading {
 	now := time.Now()
 	if !f.last.IsZero() {
-		f.heat = min(f.heat+f.heating*now.Sub(f.last).Minutes(), 45)
+		f.heat = min(f.heat+f.heating*now.Sub(f.last).Minutes(), 60)
 	}
 	f.last = now
 	f.cpu, f.ram = f.walk(f.cpu, 8, 1, 100), f.walk(f.ram, 2, 20, 90)
 	cpu, ram := f.cpu, f.ram
+	if f.fullRAM {
+		ram = 97 + f.r.Float64()
+	}
 	r := collector.Reading{CPU: &cpu, RAM: &ram}
 	if temperature && f.hasSensor {
 		t := 40 + f.cpu*0.25 + f.heat + f.r.Float64()
@@ -100,9 +112,13 @@ func (f *fakeSource) part(kind, model string, bytes int64) protocol.Component {
 }
 
 func (f *fakeSource) Components() []protocol.Component {
+	disk := "Simulated SSD"
+	if f.newDisk {
+		disk = "Another simulated SSD"
+	}
 	return []protocol.Component{
 		f.part("board", "Simulated board", 0), f.part("cpu", "Simulated processor", 0),
-		f.part("memory", "Simulated memory", 8<<30), f.part("disk", "Simulated SSD", 480_000_000_000),
+		f.part("memory", "Simulated memory", 8<<30), f.part("disk", disk, 480_000_000_000),
 	}
 }
 

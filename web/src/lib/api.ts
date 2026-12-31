@@ -3,6 +3,9 @@ import type { components, paths } from "./api.gen";
 
 export type User = components["schemas"]["User"];
 export type Role = components["schemas"]["Role"];
+export type Alert = components["schemas"]["Alert"];
+export type AlertRule = components["schemas"]["AlertRule"];
+export type Incident = components["schemas"]["Incident"];
 export type Device = components["schemas"]["Device"];
 export type DeviceDetail = components["schemas"]["DeviceDetail"];
 export type DeviceState = components["schemas"]["DeviceState"];

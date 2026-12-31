@@ -21,7 +21,7 @@ import (
 	"labpulse/internal/protocol"
 )
 
-const scenarios = "normal, overheat, disk-full, smart-failure, room-outage, wrong-clock, all"
+const scenarios = "normal, overheat, memory, disk-full, smart-failure, hardware-change, room-outage, wrong-clock, all"
 
 type options struct {
 	server, key, scenario, state string

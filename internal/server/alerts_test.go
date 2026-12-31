@@ -220,7 +220,11 @@ func TestFailingDisk(t *testing.T) {
 	}
 	s.play(1, check("a", true))
 	s.opened()
-	s.play(2, check("a", false))
+	// The agent restarts and checks again, within the same minute.
+	again := protocol.Minute{Start: s.clock.Now().Add(-time.Minute).Truncate(time.Minute), Samples: 1}
+	check("a", false)(&again)
+	s.pcs[0].send(again)
+	s.evaluate()
 	s.opened("S1-PC01 smart_failing")
 	if h := s.admin.do("GET", "/devices/"+s.ids[0]+"/health", nil, 200); h["score"] != 50.0 {
 		t.Errorf("score %v", h["score"])

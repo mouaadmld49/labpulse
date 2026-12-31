@@ -262,7 +262,8 @@ func (s *Service) evaluateHardware(ctx context.Context, current situation, c dev
 		d = open
 	}
 	alert, isOpen := current.open[c.ID][HardwareChanged]
-	if d == open && isOpen && !(slices.Equal(alert.Details.Removed, details.Removed) && slices.Equal(alert.Details.Added, details.Added)) {
+	same := slices.Equal(alert.Details.Removed, details.Removed) && slices.Equal(alert.Details.Added, details.Added)
+	if d == open && isOpen && !same {
 		return s.repo.setDetails(ctx, alert.ID, details)
 	}
 	return s.apply(ctx, current, c, HardwareChanged, d, details)

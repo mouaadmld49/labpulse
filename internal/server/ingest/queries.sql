@@ -18,13 +18,15 @@ ON CONFLICT DO NOTHING;
 INSERT INTO volume_daily AS d (device_id, volume, day, minute, total_bytes, used_bytes) VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (device_id, volume, day) DO UPDATE
 SET minute = excluded.minute, total_bytes = excluded.total_bytes, used_bytes = excluded.used_bytes
-WHERE excluded.minute > d.minute;
+WHERE excluded.minute >= d.minute;
 
 -- name: UpsertDiskHealth :batchexec
+-- With the same time, the newest message wins: an agent that restarts within a
+-- minute sends a new check for that same minute.
 INSERT INTO disk_health AS h (device_id, fingerprint, model, passed, checked_at) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (device_id, fingerprint) DO UPDATE
 SET model = excluded.model, passed = excluded.passed, checked_at = excluded.checked_at
-WHERE excluded.checked_at > h.checked_at;
+WHERE excluded.checked_at >= h.checked_at;
 
 -- name: TakePendingHours :many
 DELETE FROM rollup_pending p USING (

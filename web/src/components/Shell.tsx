@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { PasswordDialog } from "../features/account/PasswordDialog";
+import { alertsQuery } from "../features/alerts/queries";
 import { useLogout, UserContext } from "../features/auth/session";
 import { unplacedQuery } from "../features/rooms/queries";
 import { useI18n } from "../i18n";
@@ -51,15 +52,30 @@ function AccountMenu({ user }: { user: User }) {
   );
 }
 
+function Count({ value }: { value: number }) {
+  return (
+    value > 0 && <span className="rounded-full bg-accent px-2 text-sm text-on-accent">{value}</span>
+  );
+}
+
+function AlertsLink() {
+  const { t } = useI18n();
+  const { data } = useQuery(alertsQuery);
+  return (
+    <Link to="/alertes" className={linkClass}>
+      {t("nav.alerts")}
+      <Count value={data ? data.alerts.length + data.incidents.length : 0} />
+    </Link>
+  );
+}
+
 function UnplacedLink() {
   const { t } = useI18n();
   const { data } = useQuery(unplacedQuery);
   return (
     <Link to="/a-placer" className={linkClass}>
       {t("nav.unplaced")}
-      {data && data.length > 0 && (
-        <span className="rounded-full bg-accent px-2 text-sm text-on-accent">{data.length}</span>
-      )}
+      <Count value={data?.length ?? 0} />
     </Link>
   );
 }
@@ -85,10 +101,11 @@ export function Shell({ user }: { user: User }) {
             <Preferences />
             <AccountMenu user={user} />
           </div>
-          <nav aria-label={t("nav.label")} className="flex basis-full gap-6">
+          <nav aria-label={t("nav.label")} className="flex basis-full gap-6 overflow-x-auto">
             <Link to="/" className={linkClass} {...(inRooms ? { "aria-current": "page" } : {})}>
               {t("nav.rooms")}
             </Link>
+            <AlertsLink />
             {user.role === "admin" && (
               <>
                 <UnplacedLink />

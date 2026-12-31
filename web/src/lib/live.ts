@@ -39,6 +39,10 @@ export function useLive(): Date | null {
       void client.invalidateQueries({ queryKey: ["device"] });
       void client.invalidateQueries({ queryKey: ["unplaced"] });
     };
+    const readAlerts = () => {
+      void client.invalidateQueries({ queryKey: ["alerts"] });
+      void client.invalidateQueries({ queryKey: ["health"] });
+    };
     const connect = () => {
       clearTimeout(again);
       again = undefined;
@@ -47,8 +51,13 @@ export function useLive(): Date | null {
       source.addEventListener("open", () => {
         news();
         readAgain();
+        readAlerts();
       });
       source.addEventListener("ping", news);
+      source.addEventListener("alerts", () => {
+        news();
+        readAlerts();
+      });
       source.addEventListener("structure", () => {
         news();
         readAgain();

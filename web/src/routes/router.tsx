@@ -1,5 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { NotFoundMessage } from "../components/ui";
+import { AlertsPage } from "../features/alerts/AlertsPage";
+import { RoomSettingsPage } from "../features/alerts/RoomSettingsPage";
 import { DevicePage } from "../features/devices/DevicePage";
 import { UnplacedPage } from "../features/devices/UnplacedPage";
 import { PlanEditorPage } from "../features/rooms/PlanEditor";
@@ -31,6 +33,14 @@ const editor = createRoute({
     return <PlanEditorPage code={editor.useParams().code} />;
   },
 });
+const settings = createRoute({
+  getParentRoute,
+  path: "/salles/$code/reglages",
+  component: function Settings() {
+    return <RoomSettingsPage code={settings.useParams().code} />;
+  },
+});
+const alerts = createRoute({ getParentRoute, path: "/alertes", component: AlertsPage });
 const device = createRoute({
   getParentRoute,
   path: "/postes/$id",
@@ -43,7 +53,7 @@ const unplaced = createRoute({ getParentRoute, path: "/a-placer", component: Unp
 const users = createRoute({ getParentRoute, path: "/comptes", component: UsersPage });
 
 export const router = createRouter({
-  routeTree: root.addChildren([rooms, room, editor, device, unplaced, users]),
+  routeTree: root.addChildren([rooms, room, editor, settings, alerts, device, unplaced, users]),
 });
 
 declare module "@tanstack/react-router" {
