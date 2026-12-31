@@ -66,7 +66,7 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - [x] Interface minimale fr/ar, sens d'écriture, thèmes clair et sombre
 - [x] Gestion des comptes par l'administrateur (ajout au plan, pour vérifier les rôles sur de vraies routes)
 - [x] OpenAPI et client TypeScript généré
-- [ ] CI : format, lint, tests, `govulncheck`, `npm audit`, compilation Windows et Linux. (fichier écrit, premier passage en cours)
+- [x] CI : format, lint, tests, `govulncheck`, `npm audit`, compilation Windows et Linux.
 - [x] `ARCHITECTURE.md`, premiers ADR, ébauche de `SECURITY.md`
 - [x] **Fin :** `make dev` lance tout et un administrateur se connecte
 - [ ] **[Toi]** même essai sur ton ordinateur
