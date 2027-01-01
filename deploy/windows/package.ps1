@@ -35,9 +35,9 @@ Run go build -trimpath -ldflags "-s -w" -o "$server\labpulse.exe" ./cmd/labpulse
 Run go build -trimpath -ldflags "-s -w" -o "$out\Installer-LabPulse.exe" ./cmd/setup
 Run go build -trimpath -ldflags "-s -w -X labpulse/internal/agent.Version=$version" -o "$out\agents\windows\labpulse-agent.exe" ./cmd/agent
 Push-Location web
-Run npm ci --no-audit --no-fund
-Run npm run generate
-Run npm run build
+Run npm.cmd ci --no-audit --no-fund
+Run npm.cmd run generate
+Run npm.cmd run build
 Pop-Location
 Copy-Item -Recurse web\dist\* "$server\www\"
 
