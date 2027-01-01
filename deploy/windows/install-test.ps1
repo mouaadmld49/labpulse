@@ -40,6 +40,13 @@ Step "Nothing else uses the web ports, and no runtime of this machine is used"
 Get-Service W3SVC, WAS -ErrorAction SilentlyContinue | Stop-Service -Force
 $address = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4Address.IPAddress
 
+Step "The signing key, on a computer of its own"
+$real = $env:USERPROFILE; $env:USERPROFILE = (New-Item -ItemType Directory "$env:TEMP\developer" -Force).FullName
+Check ((Play "$Kit\Cle-LabPulse.exe" @("o", "plus tard", "")) -eq 0) "the key is created"
+Check (Test-Path "$env:USERPROFILE\.labpulse\signing.key") "it is in the folder of the person"
+Check (-not (Get-ChildItem $Kit -Recurse -Filter signing.key)) "and not in the kit"
+$env:USERPROFILE = $real
+
 Step "A second disk"
 $vhd = "$env:TEMP\backup.vhdx"
 "create vdisk file=`"$vhd`" maximum=600 type=expandable`nselect vdisk file=`"$vhd`"`nattach vdisk`ncreate partition primary`nformat fs=exfat label=SAUVEGARDE quick`nassign letter=S`n" | diskpart | Out-Host
