@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -30,7 +31,8 @@ func TestKeygenAndSign(t *testing.T) {
 	if after, _ := os.ReadFile(key); string(after) != string(before) {
 		t.Error("the key changed")
 	}
-	if info, _ := os.Stat(key); info.Mode().Perm() != 0o600 {
+	// Windows has no such modes: there, the folder of the person protects the key.
+	if info, _ := os.Stat(key); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("the private key is readable by others: %v", info.Mode())
 	}
 	if err := run([]string{"sign", "-key", key, "-system", "linux", "-version", "0.8.0", "-in", program, "-out", dir, "-public", public}); err != nil {

@@ -95,6 +95,9 @@ jobs:
         with: { go-version-file: go.mod }
       - uses: actions/setup-node@v7
         with: { node-version: 26 }
+      - name: As before the first key, which the test creates itself
+        run: Clear-Content internal\agent\update\public.key
+        shell: powershell
       - run: deploy\windows\package.ps1
         shell: powershell
       - name: The PDF reports, with the program of the kit
