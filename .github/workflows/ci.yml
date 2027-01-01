@@ -97,6 +97,11 @@ jobs:
         with: { node-version: 26 }
       - run: deploy\windows\package.ps1
         shell: powershell
+      - name: The PDF reports, with the program of the kit
+        shell: powershell
+        run: |
+          $env:PATH = (Get-ChildItem dist -Directory -Filter LabPulse-*).FullName + "\server;" + $env:PATH
+          go test -v ./internal/server/reports
       - run: deploy\windows\install-test.ps1 -Kit (Get-ChildItem dist -Directory -Filter LabPulse-*).FullName
         shell: powershell
         env: { LABPULSE_THROWAWAY_MACHINE: "yes" }

@@ -73,9 +73,9 @@ Page **Rapports** : choisis une période et une salle, puis télécharge en PDF 
 ## Pour l'administrateur
 
 - **Ajouter une salle :** page Salles, **Ajouter une salle**. Son code, comme `S1`, commence le nom de tous ses postes.
-- **Ajouter un poste :** page **À placer**, **Installer l'agent**. Voir `INSTALL.md`.
+- **Ajouter un poste :** page **À placer**, **Installer l'agent**. Voir `INSTALL-WINDOWS.md`.
 - **Remplacer un PC :** installe l'agent sur le nouveau, puis donne-lui le code de l'ancien. L'étiquette QR reste valable.
 - **Imprimer les étiquettes :** dans une salle, **Étiquettes QR**. Teste un seul code avant de tout imprimer.
 - **Trop d'alertes :** dans une salle, **Alertes et horaires**. Règle d'abord les heures d'ouverture, puis les seuils.
 - **Compte d'une personne qui part :** page **Comptes**, **Modifier**, **Désactiver ce compte**.
-- **Bandeau sur les sauvegardes :** vérifie que le disque externe est branché, puis lance `sudo labpulse backup` sur le serveur.
+- **Bandeau sur les sauvegardes :** vérifie que le disque externe est branché, puis relance **Installer-LabPulse.exe** sur le serveur, à l'étape du disque.

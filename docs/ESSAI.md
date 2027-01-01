@@ -14,14 +14,14 @@ But : une semaine complète, sans perte de données, avec des alertes utiles.
 
 Ces PC peuvent être les tiens : aucun accord n'est alors nécessaire.
 
-1. Installe le serveur et trois agents avec l'assistant (`INSTALL.md`, début). Note le temps passé.
+1. Installe le serveur et trois agents avec l'assistant (`INSTALL-WINDOWS.md`). Note le temps passé.
 2. Fais les huit essais de `TEST-WINDOWS.md` sur un PC.
 3. Regarde si l'antivirus bloque l'agent. Si oui, note son nom et le message.
 4. Débranche le câble réseau d'un PC pendant 20 minutes, puis rebranche-le.
-5. Lance la mesure :
+5. Lance la mesure, sur le serveur, dans PowerShell en tant qu'administrateur :
 
-```bash
-sudo labpulse trial 1
+```powershell
+& "C:\Program Files\LabPulse Server\labpulse.exe" trial 1
 ```
 
 **Attendu :** pour le PC débranché, environ 15 minutes ou plus « rattrapées », et aucun silence à ce moment. C'est la preuve que rien n'est perdu pendant une coupure du réseau.
@@ -38,8 +38,8 @@ Ne passe à la suite que si tout est bon.
 4. Au milieu de la semaine, lance un contrôle d'examen et compare avec la réalité, poste par poste.
 5. Le dernier jour, au plus tard sept jours après le début :
 
-```bash
-sudo labpulse trial > essai.txt
+```powershell
+& "C:\Program Files\LabPulse Server\labpulse.exe" trial > essai.txt
 ```
 
 Les mesures de plus de sept jours sont effacées : ne dépasse pas ce délai.

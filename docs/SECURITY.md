@@ -59,6 +59,13 @@ Quelqu'un contrôle le serveur. Que peut-il faire ?
 
 **Que faire :** débrancher le serveur du réseau, garder son disque, installer une machine neuve, remettre une sauvegarde d'avant l'attaque, changer tous les mots de passe et les seconds facteurs, puis réinstaller les agents avec de nouvelles clés.
 
+## Serveur sous Windows
+
+- PostgreSQL et LabPulse tournent avec deux comptes limités, jamais administrateurs.
+- La base n'écoute que sur le PC lui-même. Le pare-feu n'ouvre que les ports 80 et 443, pour Caddy seulement.
+- Les dossiers de données sont fermés aux autres utilisateurs du PC. Un administrateur de ce PC peut tout lire.
+- Le PC serveur doit recevoir les mises à jour de Windows et ne pas servir aux élèves.
+
 ## Sauvegardes
 
 - Chiffrées (AES-256, clé dérivée du code de récupération). Le disque externe perdu ne donne donc rien.
