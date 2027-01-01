@@ -53,11 +53,13 @@ Copy-Item -Recurse "$pg\dependency-notices" "$server\pgsql\notices"
 # The Microsoft runtime, which a new Windows may not have. Microsoft allows it to
 # be given beside a program.
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$vs = & $vswhere -latest -products * -property installationPath
-$crt = Get-ChildItem "$vs\VC\Redist\MSVC" -Recurse -Directory -Filter "Microsoft.VC*.CRT" | Where-Object { $_.FullName -match "\\x64\\" -and $_.FullName -notmatch "onecore|debug_nonredist" } | Sort-Object FullName | Select-Object -Last 1
+$vs = if (Test-Path $vswhere) { & $vswhere -latest -products * -property installationPath }
+$crt = if ($vs) { Get-ChildItem "$vs\VC\Redist\MSVC" -Recurse -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\x64\\" -and $_.FullName -notmatch "onecore|debug_nonredist" } | Sort-Object FullName | Select-Object -Last 1 }
+# Without the C++ tools of Visual Studio: the runtime installed on this computer.
+$crt = if ($crt) { $crt.FullName } else { Join-Path $env:SystemRoot "System32" }
 foreach ($dll in "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll") {
-    Copy-Item (Join-Path $crt.FullName $dll) "$server\pgsql\bin\"
-    Copy-Item (Join-Path $crt.FullName $dll) $server
+    Copy-Item (Join-Path $crt $dll) "$server\pgsql\bin\"
+    Copy-Item (Join-Path $crt $dll) $server
 }
 
 Run go build -trimpath -ldflags "-s -w" -o "$out\Cle-LabPulse.exe" ./cmd/key
