@@ -14,8 +14,14 @@ function Check($ok, $text) { if (-not $ok) { throw "FAILED: $text" } else { Writ
 function Play($program, [string[]]$answers, $arguments = "") {
     $in = [IO.Path]::GetTempFileName()
     [IO.File]::WriteAllText($in, ($answers -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
-    cmd /c "`"`"$program`" $arguments < `"$in`" 2>&1`"" | Out-Host
-    return $LASTEXITCODE
+    $options = @{ PassThru = $true; NoNewWindow = $true; FilePath = $program; RedirectStandardInput = $in
+        RedirectStandardOutput = "$in.out"; RedirectStandardError = "$in.err" }
+    if ($arguments) { $options.ArgumentList = $arguments }
+    $p = Start-Process @options
+    $null = $p.Handle # otherwise the exit code is lost
+    $p.WaitForExit()
+    Get-Content "$in.out", "$in.err" -Encoding UTF8 | Out-Host
+    return $p.ExitCode
 }
 function Sql($query) {
     $s = Get-Content "$data\settings.json" -Raw | ConvertFrom-Json
