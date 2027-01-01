@@ -178,6 +178,8 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 - [x] Assistant d'installation : `make kit`, `installer.sh`, `Installer-LabPulse.exe`
 - [x] Serveur sous Windows, sans Docker ni Linux ([INSTALL-WINDOWS.md](INSTALL-WINDOWS.md))
 - [x] Mesure de l'essai : `labpulse trial`
+- [x] **[Toi]** Première installation sur un vrai PC Windows, serveur et agent ensemble : tout marche, redémarrage compris (1er janvier 2027, constaté par le propriétaire)
+- [ ] **[Toi]** Étape 1 de [ESSAI.md](ESSAI.md) : trois PC, câble débranché, téléphone, sauvegarde sur un disque externe
 - [ ] Correctifs après l'essai
 - [ ] `PRIVACY.md` relu par un juriste, démarche CNDP faite avant de collecter
 - [ ] **[Toi] Fin :** 1 semaine dans une salle sans perte de données
