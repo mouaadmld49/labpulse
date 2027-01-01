@@ -75,7 +75,7 @@ func TestAssistantOnWindows(t *testing.T) {
 		}
 		return string(out)
 	}
-	t.Log(play("\n"))
+	t.Log(play("\n\n"))
 	if code := <-codes; code != "S1-PC07" {
 		t.Errorf("installed as %q", code)
 	}
@@ -87,10 +87,10 @@ func TestAssistantOnWindows(t *testing.T) {
 	if n := loadSettings(kit).Next; n != 8 {
 		t.Errorf("next computer: %d", n)
 	}
-	if out := play("1\n"); !strings.Contains(out, "S1-PC07") {
+	if out := play("\n1\n"); !strings.Contains(out, "S1-PC07") {
 		t.Errorf("status: %s", out)
 	}
-	play("3\no\n")
+	play("\n3\no\n")
 	if _, err := os.Stat(installedAgent()); err == nil {
 		t.Error("the agent is still there")
 	}

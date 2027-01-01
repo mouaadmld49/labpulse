@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"time"
 )
 
 // runner starts a program. stdin may be nil.
@@ -56,15 +57,26 @@ func run(d *dialog) error {
 	}
 	d.say("Assistant d'installation de LabPulse")
 	d.say("Entre crochets : la réponse proposée. Appuie sur Entrée pour l'accepter.")
-	if runtime.GOOS == "linux" {
-		d.say("\n1. Ce PC est le serveur LabPulse\n2. Ce PC est un poste à surveiller")
-		choice, err := d.number("Ton choix", "1", 1, 2)
-		if err != nil {
+	// On the next computers, the settings of the stick are already there.
+	proposed := "1"
+	if version, _ := thisSystem(kit).installed(); version == "" && loadSettings(kit).usable(time.Now()) {
+		proposed = "2"
+	}
+	d.say("\n1. Ce PC est le serveur LabPulse\n2. Ce PC est un poste à surveiller")
+	choice, err := d.number("Ton choix", proposed, 1, 2)
+	if err != nil {
+		return err
+	}
+	if choice == 1 {
+		s := newServerSetup(d, kit)
+		if err := s.run(); err != nil || runtime.GOOS != "windows" || !loadSettings(kit).usable(time.Now()) {
 			return err
 		}
-		if choice == 1 {
-			return newServerSetup(d, kit).run()
+		too, err := d.yes("\nSurveiller aussi ce PC, comme les autres postes ?")
+		if err != nil || !too {
+			return err
 		}
+		d.step = 0
 	}
 	return newComputerSetup(d, kit).run()
 }

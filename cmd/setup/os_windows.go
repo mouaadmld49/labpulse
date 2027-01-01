@@ -2,11 +2,14 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
+	"path/filepath"
 
 	"golang.org/x/sys/windows"
 
 	"labpulse/internal/agent/service"
+	"labpulse/internal/winserver"
 )
 
 // elevate starts this program again as an administrator, after the usual question
@@ -37,3 +40,48 @@ func elevate(kit string) (again bool, err error) {
 }
 
 func installedAgent() string { return service.ProgramPath() }
+
+func thisSystem(kit string) serverSystem {
+	l := winserver.DefaultLayout()
+	fromKit := filepath.Join(kit, "server", "labpulse.exe")
+	return serverSystem{
+		needed: fromKit, tool: l.Program("labpulse.exe"), recovery: l.File(winserver.RecoveryFile),
+		install: func(host string) []string { return []string{fromKit, "install", host} },
+		installed: func() (string, string) {
+			s, err := l.Load()
+			if err != nil {
+				return "", ""
+			}
+			return s.Version, s.Host
+		},
+		prepare: noSleep, disk: windowsDisk,
+	}
+}
+
+func noSleep(s *serverSetup) error {
+	s.title("la mise en veille")
+	s.say("En veille, le serveur ne surveille plus rien.")
+	wanted, err := s.yes("Désactiver la veille automatique de ce PC quand il est branché au courant ?")
+	if err != nil || !wanted {
+		return err
+	}
+	for _, what := range []string{"standby-timeout-ac", "hibernate-timeout-ac"} {
+		if err := s.start(nil, s.out, "powercfg", "/change", what, "0"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func windowsDisk(s *serverSetup) error {
+	drives, err := winserver.Drives(s.kit)
+	if err != nil {
+		return err
+	}
+	var names, lines []string
+	for _, d := range drives {
+		names = append(names, d.Letter)
+		lines = append(lines, fmt.Sprintf("%s  %s  (%d Go libres)", d.Letter, d.Label, d.Free/1e9))
+	}
+	return s.chooseDisk(names, lines)
+}
