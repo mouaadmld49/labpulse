@@ -6,13 +6,17 @@ Compte une demi-journée pour une salle de 30 postes. Aucune connexion Internet 
 
 Un programme pose les questions une par une et fait le travail. Lis quand même la partie 1 : il faut une adresse IP fixe.
 
-**1. Sur ton ordinateur**, dans le dossier du projet, avec Docker Desktop lancé :
+**1. Sur ton ordinateur**, deux possibilités.
+
+*Sans rien installer, sous Windows :* sur la page GitHub du projet, ouvre **Actions > Clé USB d'installation**. Clique sur **Run workflow**, choisis la version d'Ubuntu du serveur et attends environ 5 minutes. Ouvre ensuite le résultat et télécharge `labpulse-cle-usb-…` en bas de la page. Décompresse ce fichier (clic droit, **Extraire tout**) sur la clé USB. Les agents de ce dossier ne se mettent pas à jour seuls : c'est suffisant pour un essai, pas pour une installation définitive.
+
+*Avec Docker Desktop et WSL*, dans le dossier du projet :
 
 ```bash
 make kit
 ```
 
-Copie le dossier créé dans `dist/` sur une clé USB.
+Copie le dossier créé dans `dist/` sur une clé USB. Ce dossier permet les mises à jour automatiques.
 
 **2. Sur le serveur Ubuntu**, ouvre un terminal dans ce dossier :
 

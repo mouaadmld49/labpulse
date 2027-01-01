@@ -1,0 +1,28 @@
+# Makes the USB stick's folder, for a person who has neither Docker nor WSL:
+# Actions > "Clé USB d'installation" > Run workflow, then download the result.
+# The signing key is never here: these agents do not update themselves.
+name: Clé USB d'installation
+on:
+  workflow_dispatch:
+    inputs:
+      ubuntu:
+        description: Version d'Ubuntu du serveur
+        type: choice
+        options: ["26.04", "24.04"]
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: make package ubuntu="$UBUNTU"
+        env: { UBUNTU: "${{ inputs.ubuntu }}" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: labpulse-cle-usb-ubuntu-${{ inputs.ubuntu }}
+          path: dist/labpulse-*
+          if-no-files-found: error
+          retention-days: 30

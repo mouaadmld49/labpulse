@@ -5,6 +5,8 @@
 set -eu
 [ "${LABPULSE_THROWAWAY_MACHINE:-}" = yes ] || { echo "Only for a throw-away machine." >&2; exit 1; }
 KIT=$1
+# A USB stick or a zip file forgets which files are programs.
+find "$KIT" -type f -exec chmod 644 {} +
 NEXT=$2 # signed agents of the next version
 set -x # a check that fails says nothing by itself
 step() { echo; echo "== $*"; }
