@@ -17,7 +17,7 @@ jobs:
       - name: Lint the Windows code
         run: |
           go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
-          GOOS=windows "$(go env GOPATH)/bin/golangci-lint" run ./internal/agent/... ./internal/winserver ./cmd/agent ./cmd/setup ./cmd/labpulse
+          GOOS=windows "$(go env GOPATH)/bin/golangci-lint" run ./internal/agent/... ./internal/winserver ./cmd/agent ./cmd/setup ./cmd/labpulse ./cmd/key
       - name: Install Typst, for the PDF tests
         run: |
           curl -sSfL -o /tmp/typst.tar.xz https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
-      - run: go test -p 1 -v ./internal/agent/... ./internal/protocol/... ./internal/winserver ./cmd/agent ./cmd/setup
+      - run: go test -p 1 -v ./internal/agent/... ./internal/protocol/... ./internal/winserver ./cmd/agent ./cmd/setup ./cmd/key
         env: { LABPULSE_SERVICE_TEST: "1" }
 
   web:

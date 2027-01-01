@@ -72,6 +72,7 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 - **D38. Sauvegarde.** Chaque jour à 12 h 30, car un serveur est souvent éteint la nuit. Chiffrée, avec un code de récupération sur papier. Elle contient l'autorité de certification : les agents restent valables après une panne.
 - **D41. Clé de signature.** Créée une fois par le développeur avec `make signing-key`. Tant qu'elle n'existe pas, les agents refusent toute mise à jour.
 - **D42. Windows d'abord.** Le serveur s'installe directement sous Windows, avec deux services ([ADR 13](adr/0013-serveur-windows.md)).
+- **D43. Clé sous Windows.** `Cle-LabPulse.exe` crée la clé et signe le dossier sur le PC du propriétaire. GitHub fabrique le dossier, mais ne connaît jamais la clé privée.
 - **D39. Retour à une version ancienne.** L'installation silencieuse ne remet jamais un agent plus ancien que celui du poste.
 - **D40. Certificat public.** Fourni par l'école et renouvelé à la main. LabPulse prévient trois semaines avant la fin.
 

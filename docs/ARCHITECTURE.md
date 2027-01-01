@@ -25,6 +25,7 @@ Seul Caddy a des ports ouverts : 8443 en HTTPS pour tout, et 8480 en HTTP pour l
 | `internal/server/reports` | Rapports à l'écran, en PDF et en Excel |
 | `internal/server/updates` | Transmet les agents signés, sans pouvoir en fabriquer |
 | `cmd/labpulse`, `internal/winserver` | Serveur sous Windows : installation, services, sauvegardes |
+| `cmd/key`, `internal/signing` | Clé de signature, sur le PC du propriétaire seulement |
 | `cmd/setup` | Assistant d'installation : pose les questions et lance les programmes de la clé USB |
 | `cmd/release` | Signe les agents, sur l'ordinateur du développeur seulement |
 | `deploy/server` | Installation d'une école : `install.sh`, commande `labpulse`, sauvegardes |

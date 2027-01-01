@@ -68,6 +68,18 @@ Le code de récupération est demandé. Les agents et les étiquettes continuent
 - **Mettre à jour :** prépare une nouvelle clé USB et relance l'assistant sur le serveur. Les données restent.
 - **Supprimer le serveur :** depuis la clé USB, dans PowerShell administrateur : `.\server\labpulse.exe uninstall`. Les données restent, sauf si tu écris `TOUT`.
 
+## Mises à jour automatiques des agents
+
+Elles demandent une clé de signature. C'est le travail du propriétaire du projet, **une seule fois**, sur son propre PC, avant d'installer une école :
+
+1. Lance **Cle-LabPulse.exe**, réponds `o`, puis branche une clé USB **à part** pour la copie.
+2. Le programme affiche une ligne **publique** : elle doit être enregistrée dans le projet, dans `internal/agent/update/public.key`.
+3. Prépare un nouveau dossier d'installation (partie 1). Ses agents connaissent maintenant la clé.
+
+Pour chaque nouvelle version : change le numéro dans `VERSION`, prépare le dossier, puis lance **Cle-LabPulse.exe** dans ce dossier. Il le signe. Mets ensuite le serveur à jour : les agents suivent en quelques minutes.
+
+La clé privée reste dans `.labpulse`, dans ton dossier personnel, et sur la clé USB rangée en lieu sûr. Supprime **Cle-LabPulse.exe** du dossier que tu laisses à une école : il n'y sert à rien.
+
 ## En cas de problème
 
 - **« Le port 443 est déjà utilisé » :** un autre programme gêne, son nom est affiché. « System » désigne souvent IIS, à désactiver dans « Activer ou désactiver des fonctionnalités Windows ».

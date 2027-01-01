@@ -60,6 +60,8 @@ foreach ($dll in "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll") {
     Copy-Item (Join-Path $crt.FullName $dll) $server
 }
 
+Run go build -trimpath -ldflags "-s -w" -o "$out\Cle-LabPulse.exe" ./cmd/key
+
 # Signed agents, when the signing key is on this computer.
 $key = if ($env:LABPULSE_SIGNING_KEY) { $env:LABPULSE_SIGNING_KEY } else { Join-Path $HOME ".labpulse\signing.key" }
 if (Test-Path $key) {
