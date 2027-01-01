@@ -22,12 +22,12 @@ type computerSetup struct {
 }
 
 func newComputerSetup(d *dialog, kit string) *computerSetup {
-	name := "labpulse-agent"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
+	agent := filepath.Join(kit, "agents", "windows", "labpulse-agent.exe")
+	if runtime.GOOS == "linux" {
+		agent = "/usr/local/sbin/labpulse-agent-setup" // copied by installer.sh
 	}
 	return &computerSetup{
-		dialog: d, kit: kit, agent: filepath.Join(kit, "agents", runtime.GOOS, name),
+		dialog: d, kit: kit, agent: agent,
 		start: execute, now: time.Now, reach: reach,
 		hasOne: func() bool { _, err := os.Stat(installedAgent()); return err == nil },
 	}
