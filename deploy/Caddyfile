@@ -9,14 +9,14 @@
 # Its own authority, given to the agents. Only this file: the private key is next to it.
 (authority) {
 	handle /ca.crt {
-		root /data/caddy/pki/authorities/local
+		root "{$LABPULSE_PKI:/data/caddy/pki/authorities/local}"
 		rewrite /root.crt
 		file_server
 	}
 }
 
 # Private port, used by the server to put the authority's fingerprint in the keys.
-http://web:2080 {
+{$LABPULSE_CA_SITE:http://web:2080} {
 	import authority
 }
 
@@ -28,11 +28,11 @@ http://web:2080 {
 		request_body {
 			max_size 30MB
 		}
-		reverse_proxy server:8080
+		reverse_proxy {$LABPULSE_UPSTREAM:server:8080}
 	}
 }
 
-http://:8480 {
+{$LABPULSE_QR_SITE:http://:8480} {
 	import report
 	handle {
 		respond 404
@@ -56,11 +56,11 @@ https://localhost, https://{$LABPULSE_HOST} {
 	}
 
 	handle /api/* {
-		reverse_proxy server:8080
+		reverse_proxy {$LABPULSE_UPSTREAM:server:8080}
 	}
 
 	handle {
-		root /srv
+		root "{$LABPULSE_WWW:/srv}"
 		# File names in /assets change with their content.
 		header /assets/* Cache-Control "public, max-age=31536000, immutable"
 		@pages not path /assets/*

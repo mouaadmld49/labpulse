@@ -89,6 +89,13 @@ func run(ctx context.Context, args []string) error {
 
 	switch args[0] {
 	case "serve":
+		if os.Getenv("LABPULSE_STOP_WITH_STDIN") == "true" {
+			// Windows has no polite signal for a program without a window.
+			var stop context.CancelFunc
+			ctx, stop = context.WithCancel(ctx)
+			defer stop()
+			go func() { _, _ = io.Copy(io.Discard, os.Stdin); stop() }()
+		}
 		return serve(ctx, cfg, app)
 	case "create-admin":
 		password, err := readPassword()

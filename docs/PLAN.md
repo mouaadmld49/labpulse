@@ -71,6 +71,7 @@ Elles règlent les contradictions et les oublis du cahier. Acceptées avec le pl
 ### Installation
 - **D38. Sauvegarde.** Chaque jour à 12 h 30, car un serveur est souvent éteint la nuit. Chiffrée, avec un code de récupération sur papier. Elle contient l'autorité de certification : les agents restent valables après une panne.
 - **D41. Clé de signature.** Créée une fois par le développeur avec `make signing-key`. Tant qu'elle n'existe pas, les agents refusent toute mise à jour.
+- **D42. Windows d'abord.** Le serveur s'installe directement sous Windows, avec deux services ([ADR 13](adr/0013-serveur-windows.md)).
 - **D39. Retour à une version ancienne.** L'installation silencieuse ne remet jamais un agent plus ancien que celui du poste.
 - **D40. Certificat public.** Fourni par l'école et renouvelé à la main. LabPulse prévient trois semaines avant la fin.
 
@@ -175,6 +176,7 @@ Mesures du 31 décembre 2026, simulateur et serveur sur la même machine (4 cœu
 ### Phase 8. Essai réel
 - [x] Guide utilisateur ([GUIDE.md](GUIDE.md)), protocole d'essai ([ESSAI.md](ESSAI.md)), affiche d'information
 - [x] Assistant d'installation : `make kit`, `installer.sh`, `Installer-LabPulse.exe`
+- [x] Serveur sous Windows, sans Docker ni Linux ([INSTALL-WINDOWS.md](INSTALL-WINDOWS.md))
 - [x] Mesure de l'essai : `labpulse trial`
 - [ ] Correctifs après l'essai
 - [ ] `PRIVACY.md` relu par un juriste, démarche CNDP faite avant de collecter

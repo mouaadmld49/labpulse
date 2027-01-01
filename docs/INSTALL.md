@@ -1,4 +1,6 @@
-# Installer LabPulse dans une école
+# Installer LabPulse dans une école, avec un serveur Linux
+
+> **Sous Windows, le cas conseillé, lis plutôt [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).**
 
 Compte une demi-journée pour une salle de 30 postes. Aucune connexion Internet n'est nécessaire dans l'école.
 

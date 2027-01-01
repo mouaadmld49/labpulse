@@ -1,0 +1,26 @@
+# Makes the USB stick's folder for Windows, without installing anything:
+# Actions > "Clé USB Windows" > Run workflow, then download the result.
+# The signing key is never here: these agents do not update themselves.
+name: Clé USB Windows
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
+      - run: deploy\windows\package.ps1
+        shell: powershell
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LabPulse-Windows
+          path: dist/LabPulse-*
+          if-no-files-found: error
+          retention-days: 30
